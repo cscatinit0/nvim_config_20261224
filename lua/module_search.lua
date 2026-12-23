@@ -1,0 +1,596 @@
+-- Search window: scopes on top, the search phrase below them, results at the bottom.
+-- Loaded by require("module_search") in init.lua.
+--
+-- ======================= HOW TO USE =========================
+-- 1. Press Space s (or run :Search) and type at least 2 characters.
+-- 2. Pick a result with Up / Down and press Enter. The search hides.
+-- 3. Press Space s again: the same phrase, results and position come back.
+--    A new phrase or scope then searches from the file you are in now.
+--
+-- While typing:
+--   Tab, Shift-Tab   next, previous scope (Alt-1 to Alt-9 pick one)
+--   Up, Down         pick a result (PageUp, PageDown move faster)
+--   Enter            open the result and hide the search
+--   Alt-c            change the case rule: smart, match, ignore
+--   Esc              go to the results
+-- In the results, move as in any Vim window:
+--   j, k, gg, G      down, up, first, last
+--   :45 or 45gg      go to result 45
+--   Enter            open the result and hide the search
+--   i or a           type again
+--   Space s          hide (going to another window hides it too)
+--   :q!              close and forget the search
+--   Tab and Alt keys work here too
+--
+-- Fuzzy: letters must be in order, but may have others between them.
+--   gtnm             finds getName
+--   Results with the letters closest together come first. For equal ones,
+--   fzf decides: it prefers the start of words and capitals as in getName.
+-- Case: "smart case" ignores case until you type a capital letter.
+--   name\c           ignore case for this search, as in Vim's / search
+--   name\C           match case for this search
+--
+-- Needs:  winget install BurntSushi.ripgrep.MSVC
+--         winget install junegunn.fzf
+-- ============================================================
+
+local context = {}   -- where the search was opened: win, buf and dir
+
+-- Listed files, not terminals or folder views
+local function opened_buffers()
+  return vim.tbl_filter(function(buf)
+    return vim.bo[buf].buflisted and vim.bo[buf].buftype == ""
+  end, vim.api.nvim_list_bufs())
+end
+
+-- ==================== EDIT SETTINGS HERE ====================
+local open_key = "<leader>s"
+local size = 0.9            -- part of the screen the window covers
+local min_length = 2        -- shorter phrases are not searched
+local max_results = 500
+local rank_results = 5000   -- how many of fzf's best rows are sorted by closeness
+local max_length = 300      -- cut longer result lines
+local name_part = 0.4       -- file names get at most this part of the width
+local delay = 50            -- ms to wait after typing before searching
+
+-- To add a scope, add a line. "buffers" returns buffers, "folder" returns a folder.
+local scopes = {
+  { name = "current buffer",    buffers = function() return { context.buf } end },
+  { name = "opened buffer",     buffers = opened_buffers },
+  { name = "current directory", folder = function() return context.dir end },
+  { name = "project",           folder = function() return require("my_projects").find_root(context.dir) end },
+}
+-- ============================================================
+
+local space = vim.api.nvim_create_namespace("module_search")
+local bufs              -- the three parts: scopes, input, results. Kept while hidden.
+local wins              -- their windows, only while the search is visible
+local selected = 1      -- number of the selected scope
+local case_modes = { "smart case", "match case", "ignore case" }
+local case_mode = 1     -- kept until Neovim closes
+local searching = false -- true until the results of the last search are shown
+local place = ""        -- full path of the searched file or folder
+local items = {}        -- the results on screen: { buf or path, line, col }
+local result_line = 1   -- the picked result, kept while hidden
+local buffer_rows = {}  -- text of the buffers for each scope, read once per opening
+local search_id = 0     -- goes up with every search, so old ones can be ignored
+local jobs = {}         -- the running rg and fzf processes
+
+-- Draw the scopes in one row, with a box around the selected one
+local function draw_scopes()
+  local top, middle, bottom = "", "", ""
+  for i, scope in ipairs(scopes) do
+    local label = " " .. i .. " - " .. scope.name .. " "
+    local line = ("─"):rep(#label)
+    local blank = (" "):rep(#label + 2)
+    local on = i == selected
+    top = top .. (on and "┌" .. line .. "┐" or blank)
+    middle = middle .. (on and "│" .. label .. "│" or " " .. label .. " ")
+    bottom = bottom .. (on and "└" .. line .. "┘" or blank)
+  end
+  vim.api.nvim_buf_set_lines(bufs.scopes, 0, -1, false, { top, middle, bottom })
+end
+
+-- Find where the letters are closest together: a list of { first, last } bytes
+local function find_matches(text, chars)
+  local best, best_length = {}, math.huge
+  local from = 1
+  for _ = 1, 100 do   -- enough tries, also for very long lines
+    -- Go forward to where a match ends
+    local last = from - 1
+    for _, char in ipairs(chars) do
+      last = select(2, text:find(char, last + 1, true))
+      if not last then return best, best_length end
+    end
+    -- Go back to its start, to get the shortest match with this end
+    local matches, stop = {}, last
+    for i = #chars, 1, -1 do
+      local char = chars[i]
+      while text:sub(last - #char + 1, last) ~= char do last = last - 1 end
+      matches[i] = { last - #char + 1, last }
+      last = last - #char
+    end
+    if stop - last < best_length then best, best_length = matches, stop - last end
+    from = matches[1][1] + 1   -- look for a shorter match further on
+  end
+  return best, best_length
+end
+
+-- Turn rows from fzf into results, with the closest letters first.
+-- A row is: path or buffer number, tab, line number, tab, text
+local function rank(rows, phrase, ignore_case)
+  local chars = vim.fn.split(ignore_case and phrase:lower() or phrase, [[\zs]])
+  local results = {}
+  for i, row in ipairs(rows) do
+    local source, line, text = row:match("^(.-)\t(%d+)\t(.*)$")
+    if source then
+      local matches, length = find_matches(ignore_case and text:lower() or text, chars)
+      table.insert(results, { source = source, line = tonumber(line), text = text,
+        matches = matches, length = length, order = i })
+    end
+  end
+  table.sort(results, function(a, b)
+    if a.length ~= b.length then return a.length < b.length end
+    return a.order < b.order   -- equal: keep the order from fzf
+  end)
+  return vim.list_slice(results, 1, max_results)
+end
+
+-- Cut a long path at its start, because the end says more
+local function shorten(path, width)
+  local length = vim.fn.strchars(path)
+  if length <= width then return path end
+  return "…" .. vim.fn.strcharpart(path, length - width + 1)
+end
+
+-- What the selected scope searches: a full path, or the number of opened files
+local function find_place(scope, dir)
+  local path = dir
+  if scope.buffers then
+    local list = scope.buffers()
+    if #list ~= 1 then return #list .. " opened files" end
+    path = vim.api.nvim_buf_get_name(list[1])
+    if path == "" then return "[No Name]" end
+  end
+  if not path then return "no " .. scope.name end
+  return vim.fn.has("win32") == 1 and path:gsub("/", "\\") or path
+end
+
+-- Write the number of results and the searched path above the results
+local function draw_title()
+  local count = #items >= max_results and max_results .. "+" or #items
+  local title = " Results: " .. count .. " in "
+  local width = vim.api.nvim_win_get_width(wins.results) - #title - 1
+  vim.api.nvim_win_set_config(wins.results, { title = title .. shorten(place, width) .. " " })
+end
+
+-- Show the results in columns, or a message when there are none
+local function show(results, message, dir)
+  items = {}
+  searching = false
+  local names, lines, marks = {}, {}, {}
+  local name_width, line_width = 0, 0
+  local max_width = math.floor(vim.api.nvim_win_get_width(wins.results) * name_part)
+
+  -- Collect the file names first, to know how wide the columns must be
+  for i, result in ipairs(results) do
+    local name = ""
+    local first = result.matches[1]
+    local item = { line = result.line, col = first and first[1] or 1 }
+    if dir then
+      name = result.source:gsub("^%./", "")
+      item.path = dir .. "/" .. name
+    else
+      item.buf = tonumber(result.source)
+      item.path = vim.api.nvim_buf_get_name(item.buf)
+      if selected ~= 1 then name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(item.buf), ":~:.") end
+    end
+    name = shorten(name, max_width)
+    items[i], names[i] = item, name
+    name_width = math.max(name_width, vim.fn.strdisplaywidth(name))
+    line_width = math.max(line_width, #tostring(result.line))
+  end
+
+  for i, result in ipairs(results) do
+    local number = tostring(result.line)
+    local prefix = (" "):rep(line_width - #number) .. number .. "  "
+    if name_width > 0 then
+      prefix = names[i] .. (" "):rep(name_width - vim.fn.strdisplaywidth(names[i])) .. "  " .. prefix
+    end
+    local indent = #result.text:match("^%s*")
+    lines[i] = prefix .. result.text:sub(indent + 1, indent + max_length):gsub("[%z\r]", " ")
+    for _, match in ipairs(result.matches) do
+      table.insert(marks, { i, #prefix + match[1] - 1 - indent, #prefix + match[2] - indent })
+    end
+  end
+  if #items == 0 then lines = { message or "" } end
+
+  vim.bo[bufs.results].modifiable = true
+  vim.api.nvim_buf_set_lines(bufs.results, 0, -1, false, lines)
+  vim.bo[bufs.results].modifiable = false
+  vim.bo[bufs.results].modified = false   -- so :ReloadNeovim sees no unsaved changes
+  vim.wo[wins.results][0].number = #items > 0
+  for _, mark in ipairs(marks) do
+    local last = math.min(mark[3], #lines[mark[1]])
+    if mark[2] >= 0 and mark[2] < last then
+      vim.api.nvim_buf_set_extmark(bufs.results, space, mark[1] - 1, mark[2], { end_col = last, hl_group = "Search" })
+    end
+  end
+  vim.api.nvim_win_set_cursor(wins.results, { 1, 0 })
+  draw_title()
+end
+
+-- All lines of the buffers, as rows for fzf
+local function read_buffers(list)
+  local rows = {}
+  for _, buf in ipairs(list) do
+    local path = vim.api.nvim_buf_get_name(buf)
+    local lines = {}
+    if vim.api.nvim_buf_is_loaded(buf) then
+      lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    elseif vim.fn.filereadable(path) == 1 then
+      lines = vim.fn.readfile(path)
+    end
+    for i, line in ipairs(lines) do
+      if line ~= "" then rows[#rows + 1] = buf .. "\t" .. i .. "\t" .. line end
+    end
+  end
+  return table.concat(rows, "\n")
+end
+
+-- fzf keeps the rows that match, best first. done gets the rows and an error message.
+local function start_fzf(phrase, ignore_case, done)
+  local output, count, finished = {}, 0, false
+  local function finish(message)
+    if finished then return end
+    finished = true
+    local rows = vim.split(table.concat(output), "\n", { trimempty = true })
+    vim.schedule(function() done(vim.list_slice(rows, 1, rank_results), message) end)
+  end
+  -- "--nth 3.." compares only the text, not the path and line number
+  return vim.system({ "fzf", "--filter=" .. phrase, "--no-extended", "--literal",
+    ignore_case and "-i" or "+i", "--delimiter=\t", "--nth=3.." }, {
+    stdin = true,
+    env = { FZF_DEFAULT_OPTS = "", FZF_DEFAULT_OPTS_FILE = "" },   -- ignore personal fzf settings
+    stdout = function(_, data)
+      if finished or not data then return end
+      table.insert(output, data)
+      count = count + select(2, data:gsub("\n", ""))
+      if count > rank_results then finish() end   -- enough: don't wait for the rest
+    end,
+  }, function(result)
+    -- Exit code 1 means "nothing found"
+    finish(result.code > 1 and vim.trim(result.stderr):gsub("\n.*", "") or nil)
+  end)
+end
+
+-- Sort rows by path and line number
+local function sort_rows(text)
+  local rows = {}
+  for row in text:gmatch("[^\n]+") do
+    local path, line = row:match("^(.-)\t(%d+)\t")
+    table.insert(rows, { path = path or "", line = tonumber(line) or 0, text = row })
+  end
+  table.sort(rows, function(a, b)
+    if a.path ~= b.path then return a.path < b.path end
+    return a.line < b.line
+  end)
+  return table.concat(vim.tbl_map(function(row) return row.text end, rows), "\n")
+end
+
+-- rg quickly finds lines that have the letters in the right order. They go to fzf sorted by
+-- path, because fzf keeps that order for equal scores: so every search gives the same list.
+local function start_rg(dir, phrase, ignore_case, fzf)
+  local letters = {}
+  for _, char in ipairs(vim.fn.split(phrase, [[\zs]])) do
+    -- Write signs such as ( and * as codes, so they have no special meaning
+    if char:find("^[%p%s]$") then char = ("\\x%02x"):format(char:byte()) end
+    table.insert(letters, char)
+  end
+  local function run(sort, on_data, on_exit)
+    return vim.system({ "rg", "--sort=" .. sort, "--no-config", "--no-messages", "--hidden", "--glob=!.git",
+      "--no-require-git", "--color=never", "--no-heading", "--with-filename", "--line-number", "--path-separator=/",
+      "--field-match-separator=\\t", "--max-columns=1000", "--max-columns-preview",   -- minified files
+      ignore_case and "--ignore-case" or "--case-sensitive", "-e", table.concat(letters, ".*"), "." }, {
+      cwd = dir,
+      stderr = false,
+      stdout = function(_, data) on_data(data) end,
+    }, on_exit)
+  end
+
+  -- Fast way: rg reads files in parallel, in random order, and the few rows are sorted here
+  local output, count, rg = {}, 0, nil
+  rg = run("none", function(data)
+    if not data or count > rank_results then return end
+    table.insert(output, data)
+    count = count + select(2, data:gsub("\n", ""))
+    if count > rank_results then rg:kill("sigterm") end
+  end, vim.schedule_wrap(function()
+    if jobs[1] ~= fzf then return end   -- a newer search has started
+    if count <= rank_results then
+      fzf:write(sort_rows(table.concat(output)))
+      fzf:write(nil)
+      return
+    end
+    -- Too many rows to sort here: start again and let rg sort. That uses one thread.
+    jobs[2] = run("path", function(data)
+      if not fzf:is_closing() then fzf:write(data) end   -- no data means the end
+    end)
+  end))
+  return rg
+end
+
+local function stop_jobs()
+  for _, job in ipairs(jobs) do
+    if not job:is_closing() then job:kill("sigterm") end
+  end
+  jobs = {}
+end
+
+-- The phrase without \c or \C at its end, and the number of the case mode
+local function read_phrase()
+  local phrase = vim.api.nvim_buf_get_lines(bufs.input, 0, 1, false)[1]
+  local text, flag = phrase:match("^(.*)\\([cC])$")
+  if text then return text, flag == "C" and 2 or 3 end
+  return phrase, case_mode
+end
+
+-- Write the case rule above the phrase
+local function draw_case()
+  local _, mode = read_phrase()
+  vim.api.nvim_win_set_config(wins.input, { title = " Search phrase [" .. case_modes[mode] .. "] " })
+end
+
+local function search()
+  search_id = search_id + 1
+  local id = search_id
+  stop_jobs()
+  searching = true
+
+  local phrase, mode = read_phrase()
+  draw_case()
+
+  local scope = scopes[selected]
+  local dir = scope.folder and scope.folder()
+  place = find_place(scope, dir)
+
+  if phrase == "" then return show({}) end
+  if vim.fn.strchars(phrase) < min_length then
+    return show({}, "Type at least " .. min_length .. " characters")
+  end
+  if vim.fn.executable("fzf") == 0 or vim.fn.executable("rg") == 0 then
+    return show({}, "Install rg and fzf, then restart: winget install BurntSushi.ripgrep.MSVC; winget install junegunn.fzf")
+  end
+
+  local ignore_case = mode == 3 or mode == 1 and not phrase:find("%u")
+  if scope.folder and not dir then return show({}, "No " .. scope.name .. " found") end
+
+  vim.defer_fn(function()
+    if id ~= search_id then return end
+    local fzf = start_fzf(phrase, ignore_case, function(rows, message)
+      if id ~= search_id then return end
+      stop_jobs()
+      show(rank(rows, phrase, ignore_case), message or "Nothing found", dir)
+    end)
+    jobs = { fzf }
+    if dir then
+      jobs[2] = start_rg(dir, phrase, ignore_case, fzf)
+    else
+      buffer_rows[selected] = buffer_rows[selected] or read_buffers(scope.buffers())
+      fzf:write(buffer_rows[selected])
+      fzf:write(nil)
+    end
+  end, delay)
+end
+
+local function change_case()
+  case_mode = case_mode % #case_modes + 1
+  search()
+end
+
+local function select_scope(number)
+  if not scopes[number] then return end
+  selected = number
+  draw_scopes()
+  search()
+end
+
+-- Move the selected result up or down
+local function move(step)
+  local line = vim.api.nvim_win_get_cursor(wins.results)[1] + step
+  line = math.max(1, math.min(line, vim.api.nvim_buf_line_count(bufs.results)))
+  vim.api.nvim_win_set_cursor(wins.results, { line, 0 })
+end
+
+-- Close the windows, but keep the phrase and the results for the next time
+local function hide()
+  if not wins then return end
+  local old = wins
+  wins = nil
+  search_id = search_id + 1   -- ignore a search that is still running
+  stop_jobs()
+  buffer_rows = {}
+  local win = vim.api.nvim_get_current_win()
+  if (win == old.input or win == old.results) and vim.api.nvim_win_is_valid(context.win) then
+    vim.api.nvim_set_current_win(context.win)
+  end
+  for _, part in pairs(old) do
+    if vim.api.nvim_win_is_valid(part) then
+      if part == old.results then result_line = vim.api.nvim_win_get_cursor(part)[1] end
+      vim.api.nvim_win_close(part, true)
+    end
+  end
+end
+
+-- Close the search and forget everything
+local function close()
+  hide()
+  for _, buf in pairs(bufs or {}) do
+    if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
+  end
+  bufs, items = nil, {}
+end
+
+-- :q! in one part closes everything. Going to another window only hides the search.
+local function after_leave()
+  if not wins then return end
+  local win = vim.api.nvim_get_current_win()
+  if not (vim.api.nvim_win_is_valid(wins.input) and vim.api.nvim_win_is_valid(wins.results)) then
+    close()
+  elseif win ~= wins.input and win ~= wins.results then
+    hide()
+  end
+end
+
+local function open_result()
+  local item = items[vim.api.nvim_win_get_cursor(wins.results)[1]]
+  if not item then return end
+  local buf = item.buf
+  if not (buf and vim.api.nvim_buf_is_valid(buf)) then
+    if item.path == "" then return vim.notify("This buffer is closed") end
+    buf = vim.fn.bufadd(item.path)
+  end
+  if not vim.api.nvim_buf_is_loaded(buf) then vim.bo[buf].buflisted = true end
+  hide()
+  vim.cmd("normal! m'")   -- Ctrl-o goes back to this place
+  vim.api.nvim_win_set_buf(0, buf)
+  vim.fn.cursor(item.line, item.col)
+  vim.cmd("normal! zvzz")
+end
+
+-- Folder of the current file, or the folder open in oil
+local function current_dir()
+  local file = vim.api.nvim_buf_get_name(0)
+  local dir
+  if vim.bo.filetype == "oil" then
+    dir = require("oil").get_current_dir()
+  elseif vim.bo.buftype == "" and file ~= "" then
+    dir = vim.fs.dirname(file)
+  end
+  if not dir or vim.fn.isdirectory(dir) == 0 then dir = vim.fn.getcwd() end
+  return (vim.fs.normalize(dir))
+end
+
+-- Open the window of one part
+local function open_part(name, row, height, border, title)
+  local buf = bufs[name]
+  local width = math.floor(vim.o.columns * size) - 2
+  local win = vim.api.nvim_open_win(buf, name == "input", {
+    relative = "editor",
+    width = width,
+    height = height,
+    row = row,
+    col = math.floor((vim.o.columns - width) / 2) - 1,
+    border = border,
+    title = title,
+    style = "minimal",
+    focusable = name ~= "scopes",
+  })
+  vim.wo[win][0].wrap = false
+  vim.wo[win][0].winfixbuf = true   -- never show another file in here
+  -- Keep lua/word_highlight.lua from coloring words in here
+  vim.wo[win][0].eventignorewin = "CursorMoved,InsertLeave,WinEnter"
+  vim.wo[win][0].winhighlight = "NormalFloat:Normal,FloatBorder:Normal,FloatTitle:Normal"
+  wins[name] = win
+end
+
+-- Create the text of the three parts, with their keys
+local function create_parts()
+  bufs, items, selected, result_line = {}, {}, 1, 1
+  for _, name in ipairs({ "scopes", "input", "results" }) do
+    bufs[name] = vim.api.nvim_create_buf(false, true)
+  end
+
+  local buf = bufs.input
+  local last_phrase = ""
+  local function map(target, mode, key, action)
+    vim.keymap.set(mode, key, action, { buffer = target, nowait = true })
+  end
+  for _, target in ipairs({ bufs.input, bufs.results }) do
+    for i = 1, math.min(#scopes, 9) do
+      map(target, { "n", "i" }, "<M-" .. i .. ">", function() select_scope(i) end)
+    end
+    map(target, { "n", "i" }, "<Tab>", function() select_scope(selected % #scopes + 1) end)
+    map(target, { "n", "i" }, "<S-Tab>", function() select_scope((selected - 2) % #scopes + 1) end)
+    map(target, { "n", "i" }, "<M-c>", change_case)
+    map(target, "n", "<CR>", open_result)
+  end
+
+  map(buf, { "n", "i" }, "<Down>", function() move(1) end)
+  map(buf, { "n", "i" }, "<Up>", function() move(-1) end)
+  map(buf, { "n", "i" }, "<PageDown>", function() move(vim.api.nvim_win_get_height(wins.results)) end)
+  map(buf, { "n", "i" }, "<PageUp>", function() move(-vim.api.nvim_win_get_height(wins.results)) end)
+  map(buf, { "n", "i" }, "<Esc>", function() vim.api.nvim_set_current_win(wins.results) end)
+  -- Leave insert mode first, so the cursor lands exactly on the match
+  vim.keymap.set("i", "<CR>", [[<C-\><C-n><CR>]], { buffer = buf, remap = true })
+
+  -- These don't close the search: only :q! does
+  map(bufs.results, "n", "<Esc>", "<Nop>")
+  map(bufs.results, "n", "q", "<Nop>")
+  for _, key in ipairs({ "i", "a" }) do
+    map(bufs.results, "n", key, function()
+      vim.api.nvim_set_current_win(wins.input)
+      vim.cmd("startinsert!")   -- "!" types at the end of the phrase
+    end)
+  end
+  -- Also after a mouse click: no insert mode in the results
+  vim.api.nvim_create_autocmd("BufEnter", { buffer = bufs.results, callback = function() vim.cmd.stopinsert() end })
+
+  vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
+    buffer = buf,
+    callback = function()
+      -- Keep the phrase on one line, also after pasting several lines
+      if vim.api.nvim_buf_line_count(buf) > 1 then
+        vim.api.nvim_buf_set_lines(buf, 1, -1, false, {})
+      end
+      vim.bo[buf].modified = false   -- so :ReloadNeovim sees no unsaved changes
+      -- Leaving insert mode also gets here: don't search again for the same phrase
+      local phrase = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
+      if phrase == last_phrase then return end
+      last_phrase = phrase
+      search()
+    end,
+  })
+  for _, target in ipairs({ bufs.input, bufs.results }) do
+    vim.api.nvim_create_autocmd("WinLeave", { buffer = target, callback = function() vim.schedule(after_leave) end })
+  end
+end
+
+-- Open the search, or show it again. When it is already visible, hide it.
+local function open()
+  if wins then return hide() end
+  context = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf(), dir = current_dir() }
+  for _, buf in pairs(bufs or {}) do
+    if not vim.api.nvim_buf_is_valid(buf) then close() break end   -- for example after :%bwipeout
+  end
+  local is_new = not bufs
+  if is_new then create_parts() end
+  wins = {}
+
+  -- 7 lines go to the scopes, the input and the borders
+  local height = math.max(1, math.floor(vim.o.lines * size) - 7)
+  local row = math.max(0, math.floor((vim.o.lines - height - 7) / 2) - 1)
+  open_part("scopes", row, 3, { "┌", "─", "┐", "│", "", "", "", "│" },
+    " Tab: scope | Alt-c: case | Enter: open | Esc: results (j k gg G :45) | i: type | :q!: close ")
+  open_part("results", row + 6, height, { "├", "─", "┤", "│", "┘", "─", "└", "│" }, " Results ")
+  open_part("input", row + 4, 1, { "├", "─", "┤", "│", "", "", "", "│" }, " Search phrase ")
+  vim.wo[wins.results][0].cursorline = true
+
+  if is_new or searching then
+    draw_scopes()
+    search()   -- also shows the path, before anything is typed
+  else
+    draw_title()
+    draw_case()
+    vim.wo[wins.results][0].number = #items > 0
+    vim.api.nvim_win_set_cursor(wins.results, { result_line, 0 })
+  end
+  if #items > 0 then
+    vim.api.nvim_set_current_win(wins.results)   -- ready to pick the next result
+  else
+    vim.cmd("startinsert!")
+  end
+end
+
+vim.keymap.set("n", open_key, open)
+vim.api.nvim_create_user_command("Search", open, {})

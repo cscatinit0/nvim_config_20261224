@@ -1,0 +1,852 @@
+" Name:         quiet_custom
+" Description:  Neovim's "quiet" colorscheme with all colors in a palette at the top.
+" Based on:     quiet.vim by Maxence Weynans (https://github.com/vim/colorschemes)
+" License:      Vim License (see `:help license`)
+
+" ============================ EDIT COLORS HERE ============================
+" Each entry is [GUI hex color, 256-color terminal number].
+" The hex color is used when 'termguicolors' is on, the number when it is off.
+
+" Used when &background is 'dark'
+let s:dark = {}
+let s:dark.fg           = ['#dadada', 253]  " main text
+let s:dark.bg           = ['#000000',  16]  " background
+let s:dark.flow         = ['#5f87ff',  69]  " if / else / for / while / return ... and their brackets
+let s:dark.muted        = ['#707070', 242]  " dim text: folds, ~ lines, separators
+let s:dark.line_nr      = ['#585858', 240]  " line numbers
+let s:dark.color_column = ['#1c1c1c', 234]  " colorcolumn background
+let s:dark.cursor_line  = ['#303030', 236]  " cursor line / column background
+let s:dark.bar_bg       = ['#a8a8a8', 248]  " popup menu background
+let s:dark.menu_match   = ['#d7005f', 161]  " matched text in popup menu
+let s:dark.menu_sbar    = ['#585858', 240]  " popup menu scrollbar track
+let s:dark.title_bg     = ['#4c4c4c', 237]  " title bar
+let s:dark.title_nc_bg  = ['#3c3c3c', 236]  " title bar, inactive
+let s:dark.search       = ['#00afff',  39]  " search matches
+let s:dark.cur_search   = ['#ff5fff', 207]  " match under cursor, quickfix line
+let s:dark.select       = ['#ffaf00', 214]  " visual selection, incremental search
+let s:dark.match_paren  = ['#ff00af', 199]  " matching bracket
+let s:dark.todo         = ['#00ffaf',  49]  " TODO / FIXME
+let s:dark.error        = ['#ff005f', 197]  " errors
+let s:dark.cursor_im    = ['#afff00', 154]  " cursor in IME mode
+let s:dark.diff_add     = ['#00af00',  34]  " diff: added
+let s:dark.diff_change  = ['#87afd7', 110]  " diff: changed line
+let s:dark.diff_delete  = ['#d75f5f', 167]  " diff: deleted
+let s:dark.diff_text    = ['#d787d7', 176]  " diff: changed text
+let s:dark.spell_bad    = ['#d7005f', 161]  " misspelled
+let s:dark.spell_cap    = ['#0087d7',  32]  " missing capital
+let s:dark.spell_local  = ['#d787d7', 176]  " wrong region
+let s:dark.spell_rare   = ['#00afaf',  37]  " rare word
+
+" Used when &background is 'light'
+let s:light = {}
+let s:light.fg           = ['#000000',  16]  " main text
+let s:light.bg           = ['#d7d7d7', 188]  " background
+let s:light.flow         = ['#005fd7',  26]  " if / else / for / while / return ... and their brackets
+let s:light.muted        = ['#626262', 241]  " dim text: folds, ~ lines, separators
+let s:light.line_nr      = ['#a8a8a8', 248]  " line numbers
+let s:light.color_column = ['#e4e4e4', 254]  " colorcolumn background
+let s:light.cursor_line  = ['#eeeeee', 255]  " cursor line / column background
+let s:light.bar_bg       = ['#a8a8a8', 248]  " popup menu, inactive status / tab line background
+let s:light.bar_fg       = ['#eeeeee', 255]  " active status / tab line text
+let s:light.menu_match   = ['#d70000', 160]  " matched text in popup menu
+let s:light.menu_sbar    = ['#e4e4e4', 254]  " popup menu scrollbar track
+let s:light.title_bg     = ['#ececec', 255]  " title bar
+let s:light.title_nc_bg  = ['#e7e7e7', 255]  " title bar, inactive
+let s:light.search       = ['#00afff',  39]  " search matches
+let s:light.cur_search   = ['#ff5fff', 207]  " match under cursor, quickfix line
+let s:light.select       = ['#ffaf00', 214]  " visual selection, incremental search
+let s:light.match_paren  = ['#ff00af', 199]  " matching bracket
+let s:light.todo         = ['#00ffaf',  49]  " TODO / FIXME
+let s:light.error        = ['#ff005f', 197]  " errors
+let s:light.cursor_im    = ['#afff00', 154]  " cursor in IME mode
+let s:light.diff_add     = ['#87d787', 114]  " diff: added
+let s:light.diff_change  = ['#afafd7', 146]  " diff: changed line
+let s:light.diff_delete  = ['#d78787', 174]  " diff: deleted
+let s:light.diff_text    = ['#d787d7', 176]  " diff: changed text
+let s:light.spell_bad    = ['#af0000', 124]  " misspelled
+let s:light.spell_cap    = ['#005faf',  25]  " missing capital
+let s:light.spell_local  = ['#870087',  90]  " wrong region
+let s:light.spell_rare   = ['#008787',  30]  " rare word
+
+" Colors of :terminal, in order: black red green yellow blue magenta cyan white,
+" then the bright version of each.
+let s:term_dark = [
+      \ '#000000', '#d7005f', '#00af5f', '#d78700', '#0087d7', '#d787d7', '#00afaf', '#dadada',
+      \ '#707070', '#ff005f', '#00d75f', '#ffaf00', '#5fafff', '#ff87ff', '#00d7d7', '#ffffff']
+let s:term_light = [
+      \ '#000000', '#af0000', '#005f00', '#af5f00', '#005faf', '#870087', '#008787', '#d7d7d7',
+      \ '#626262', '#d70000', '#008700', '#d78700', '#0087d7', '#af00af', '#00afaf', '#ffffff']
+" ============================== END OF COLORS ==============================
+
+source $VIMRUNTIME/colors/vim.lua " Nvim: revert to Vim default color scheme
+let g:colors_name = 'quiet_custom'
+
+let s:t_Co = &t_Co
+let s:tgc = has('termguicolors') && &termguicolors
+let s:c = &background == 'dark' ? s:dark : s:light
+
+" s:Hi(group, fg, bg, style [, underline color])
+function! s:Hi(group, fg, bg, style, ...) abort
+  let l:none = ['NONE', 'NONE']
+  let l:fg = type(a:fg) == v:t_list ? a:fg : l:none
+  let l:bg = type(a:bg) == v:t_list ? a:bg : l:none
+  let l:sp = a:0 ? a:1 : l:none
+  execute 'hi' a:group
+        \ 'guifg=' .. l:fg[0] 'guibg=' .. l:bg[0] 'guisp=' .. l:sp[0] 'gui=' .. a:style
+        \ 'ctermfg=' .. l:fg[1] 'ctermbg=' .. l:bg[1]
+        \ 'cterm=' .. substitute(a:style, 'undercurl', 'underline', '')
+endfunction
+
+" ---------------------------- Control flow ----------------------------
+" Keywords that change code flow, plus the ( ) and { } that belong to them.
+call s:Hi('ControlFlow', s:c.flow, 'NONE', 'NONE')
+if !s:tgc && s:t_Co < 256
+  hi ControlFlow ctermfg=blue
+endif
+hi! link @keyword.conditional ControlFlow
+hi! link @keyword.repeat ControlFlow
+hi! link @keyword.return ControlFlow
+hi! link @keyword.exception ControlFlow
+
+" Highlight groups cannot tell an if's brackets from any others, so this
+" scans the code. It only shows while ControlFlow is defined (this theme).
+lua << LUA
+local filetypes = { cs = true, c = true, cpp = true, java = true }
+local MAX_BYTES = 1024 * 1024 -- skip huge files
+
+-- What may follow each keyword: p = "(", b = "{"
+local keywords = {
+  ["if"] = "pb", ["for"] = "pb", ["foreach"] = "pb", ["while"] = "pb",
+  ["switch"] = "pb", ["catch"] = "pb", ["try"] = "pb",
+  ["else"] = "b", ["do"] = "b", ["finally"] = "b",
+  ["case"] = "", ["break"] = "", ["continue"] = "", ["return"] = "",
+  ["goto"] = "", ["throw"] = "",
+}
+local only = { foreach = "cs", finally = "cs java", ["goto"] = "cs c cpp" }
+local not_c = { try = true, catch = true, throw = true }
+
+local function scan(text, ft, mark)
+  local pos, len = 1, #text
+  local stack = {}
+  local pending -- brackets the last keyword is still waiting for
+  local prev = "" -- previous token
+
+  local function quoted(p, q) -- p is after the opening quote
+    while p <= len do
+      local c = text:sub(p, p)
+      if c == "\\" then p = p + 2
+      elseif c == q then return p + 1
+      elseif c == "\n" then return p
+      else p = p + 1 end
+    end
+    return p
+  end
+
+  local skip_string
+  -- Skip the code inside an interpolated string's { }; p is after the "{"
+  local function hole(p)
+    local depth = 1
+    while p <= len do
+      local c = text:sub(p, p)
+      local after = skip_string(p)
+      if after then p = after
+      else
+        if c == "{" then depth = depth + 1
+        elseif c == "}" then
+          depth = depth - 1
+          if depth == 0 then return p + 1 end
+        end
+        p = p + 1
+      end
+    end
+    return p
+  end
+
+  -- If a string or char starts at p, return the position after it
+  function skip_string(p)
+    if text:sub(p, p) == "'" then return quoted(p + 1, "'") end
+    if ft == "cpp" then
+      local delim, start = text:match('^R"([^%s()\\]*)%(()', p)
+      if delim then
+        local _, e = text:find(")" .. delim .. '"', start, true)
+        return (e or len) + 1
+      end
+    end
+    local prefix, quotes, start = text:match('^([$@]*)("+)()', p)
+    if not quotes or (prefix ~= "" and ft ~= "cs") then return end
+    if #quotes >= 3 and (ft == "cs" or ft == "java") and not prefix:find("@") then
+      if ft == "java" then quotes = '"""' start = p + 3 end
+      while true do
+        local s, e = text:find(quotes, start, true)
+        if not s then return len + 1 end
+        if ft == "java" and text:sub(s - 1, s - 1) == "\\" then
+          start = s + 1
+        else
+          return text:match('^"*()', e + 1)
+        end
+      end
+    end
+    local verbatim, interp = prefix:find("@"), prefix:find("$", 1, true)
+    p = p + #prefix + 1
+    if not verbatim and not interp then return quoted(p, '"') end
+    while p <= len do
+      local c, two = text:sub(p, p), text:sub(p, p + 1)
+      if verbatim and two == '""' then p = p + 2
+      elseif not verbatim and c == "\\" then p = p + 2
+      elseif c == '"' then return p + 1
+      elseif c == "\n" and not verbatim then return p
+      elseif interp and two == "{{" then p = p + 2
+      elseif interp and c == "{" then p = hole(p + 1)
+      else p = p + 1 end
+    end
+    return p
+  end
+
+  while true do
+    pos = text:find("%S", pos)
+    if not pos then return end
+    local c, two = text:sub(pos, pos), text:sub(pos, pos + 1)
+    local after_string = skip_string(pos)
+
+    if two == "//" then
+      pos = text:find("\n", pos, true) or len + 1
+    elseif two == "/*" then
+      local _, e = text:find("*/", pos + 2, true)
+      pos = (e or len) + 1
+    elseif c == "#" and ft ~= "java" then -- preprocessor line
+      repeat
+        local nl = text:find("\n", pos, true) or len + 1
+        local continued = ft ~= "cs" and text:sub(nl - 1, nl - 1) == "\\"
+        pos = nl + 1
+      until not continued or pos > len
+    elseif after_string then
+      pos, pending, prev = after_string, nil, "string"
+    elseif c:find("%d") then
+      pos = text:match(ft == "cpp" and "^[%w_']+()" or "^[%w_]+()", pos)
+      pending, prev = nil, "number"
+    elseif c:find("[%a_@\128-\255]") then
+      local word, e = text:match("^(@?[%w_\128-\255]*)()", pos)
+      local takes = keywords[word]
+      if takes and only[word] and not (" " .. only[word] .. " "):find(" " .. ft .. " ", 1, true) then takes = nil end
+      if ft == "c" and not_c[word] then takes = nil end
+      local when = false
+      if ft == "cs" and word == "when" then
+        when = pending and pending.catch
+        if when then takes = "p"
+        elseif not text:find("^%s*[=;,.)]", e) then takes = "" end
+      elseif ft == "cs" and word == "yield" then
+        if text:find("^%s+return%f[^%w_]", e) or text:find("^%s+break%f[^%w_]", e) then takes = "" end
+      elseif word == "default" then
+        if prev == "goto" or text:find("^%s*:[^:]", e) or (ft == "java" and text:find("^%s*%->", e)) then takes = "" end
+      end
+      if prev == "." then takes = nil end
+      if takes then
+        mark(pos, e)
+        pending = { p = takes:find("p"), b = takes:find("b"), catch = word == "catch" }
+      elseif not (ft == "cpp" and word == "constexpr") then -- if constexpr (
+        pending = nil
+      end
+      pos, prev = e, word
+    else
+      local nxt
+      if c == "(" or c == "{" then
+        local flow = pending and pending[c == "(" and "p" or "b"] and pending
+        if flow then mark(pos, pos + 1) end
+        stack[#stack + 1] = { c = c, flow = flow }
+      elseif c == ")" then
+        local top = stack[#stack]
+        if top and top.c == "(" then
+          stack[#stack] = nil
+          if top.flow then
+            mark(pos, pos + 1)
+            nxt = { b = true, catch = top.flow.catch }
+          end
+        end
+      elseif c == "}" then
+        while #stack > 0 and stack[#stack].c ~= "{" do stack[#stack] = nil end
+        local top = table.remove(stack)
+        if top and top.flow then mark(pos, pos + 1) end
+      end
+      pos, pending, prev = pos + 1, nxt, c
+    end
+  end
+end
+
+local ns = vim.api.nvim_create_namespace("control_flow")
+
+local function refresh(buf)
+  if not vim.api.nvim_buf_is_loaded(buf) then return end
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  local ft = vim.bo[buf].filetype
+  if not filetypes[ft] then return end
+  local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+  if #text > MAX_BYTES then return end
+  local row, line_start = 0, 1
+  local nl = text:find("\n", 1, true)
+  scan(text, ft, function(s, e) -- called in increasing order
+    while nl and nl < s do
+      row, line_start = row + 1, nl + 1
+      nl = text:find("\n", line_start, true)
+    end
+    vim.api.nvim_buf_set_extmark(buf, ns, row, s - line_start, {
+      end_col = e - line_start,
+      hl_group = "ControlFlow",
+      priority = 200, -- above language server colors (125)
+      undo_restore = false,
+    })
+  end)
+end
+
+-- Survives re-running :colorscheme, so buffers are only attached once
+local state = _G._control_flow or { attached = {}, queued = {} }
+_G._control_flow = state
+state.refresh = refresh
+
+local function queue(buf)
+  if state.queued[buf] then return end
+  state.queued[buf] = true
+  vim.schedule(function()
+    state.queued[buf] = nil
+    state.refresh(buf)
+  end)
+end
+
+local function attach(buf)
+  if not vim.api.nvim_buf_is_loaded(buf) then return end
+  if filetypes[vim.bo[buf].filetype] and not state.attached[buf] then
+    state.attached[buf] = vim.api.nvim_buf_attach(buf, false, {
+      on_lines = function() queue(buf) end,
+      on_reload = function() queue(buf) end,
+      on_detach = function() state.attached[buf] = nil end,
+    })
+  end
+  queue(buf)
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("control_flow", { clear = true }),
+  callback = function(ev) attach(ev.buf) end,
+})
+for _, buf in ipairs(vim.api.nvim_list_bufs()) do attach(buf) end
+LUA
+
+hi! link Added Normal
+hi! link Boolean Constant
+hi! link Changed Normal
+hi! link Character Constant
+hi! link Conditional ControlFlow
+hi! link Debug Special
+hi! link Define PreProc
+hi! link Delimiter Special
+hi! link Exception ControlFlow
+hi! link Float Constant
+hi! link Function Identifier
+hi! link Include PreProc
+hi! link Keyword Statement
+hi! link Label ControlFlow
+hi! link Macro PreProc
+hi! link MessageWindow Pmenu
+hi! link Number Constant
+hi! link Operator Statement
+hi! link PopupNotification Todo
+hi! link PreCondit PreProc
+hi! link Removed Normal
+hi! link Repeat ControlFlow
+hi! link SpecialChar Special
+hi! link SpecialComment Special
+hi! link StatusLineTerm StatusLine
+hi! link StatusLineTermNC StatusLineNC
+hi! link StorageClass Type
+hi! link String Constant
+hi! link Structure Type
+hi! link Tag Special
+hi! link Terminal Normal
+hi! link Typedef Type
+hi! link debugBreakpoint ModeMsg
+hi! link debugPC CursorLine
+hi! link lCursor Cursor
+
+if &background == 'dark'
+  let g:terminal_ansi_colors = s:term_dark
+  " Nvim uses g:terminal_color_{0-15} instead
+  for i in range(g:terminal_ansi_colors->len())
+    let g:terminal_color_{i} = g:terminal_ansi_colors[i]
+  endfor
+
+  call s:Hi('Normal', s:c.fg, s:c.bg, 'NONE')
+  call s:Hi('ColorColumn', 'NONE', s:c.color_column, 'NONE')
+  call s:Hi('Comment', s:c.muted, 'NONE', 'bold')
+  call s:Hi('Conceal', 'NONE', 'NONE', 'NONE')
+  call s:Hi('Constant', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('CurSearch', s:c.cur_search, s:c.bg, 'reverse')
+  call s:Hi('Cursor', 'NONE', 'NONE', 'reverse')
+  call s:Hi('CursorColumn', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('CursorIM', s:c.bg, s:c.cursor_im, 'NONE')
+  call s:Hi('CursorLine', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('CursorLineNr', s:c.fg, s:c.cursor_line, 'NONE')
+  call s:Hi('DiffAdd', s:c.diff_add, s:c.bg, 'reverse')
+  call s:Hi('DiffChange', s:c.diff_change, s:c.bg, 'reverse')
+  call s:Hi('DiffDelete', s:c.diff_delete, s:c.bg, 'reverse')
+  call s:Hi('DiffText', s:c.diff_text, s:c.bg, 'reverse')
+  call s:Hi('Directory', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('EndOfBuffer', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Error', s:c.error, s:c.bg, 'bold,reverse')
+  call s:Hi('ErrorMsg', s:c.fg, s:c.bg, 'reverse')
+  call s:Hi('FoldColumn', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Folded', s:c.muted, s:c.bg, 'NONE')
+  call s:Hi('Identifier', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Ignore', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('IncSearch', s:c.select, s:c.bg, 'reverse')
+  call s:Hi('LineNr', s:c.line_nr, 'NONE', 'NONE')
+  call s:Hi('MatchParen', s:c.match_paren, 'NONE', 'bold')
+  call s:Hi('ModeMsg', s:c.fg, 'NONE', 'bold')
+  call s:Hi('MoreMsg', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('NonText', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Pmenu', s:c.bg, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuExtra', s:c.bg, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuExtraSel', s:c.bg, s:c.fg, 'NONE')
+  call s:Hi('PmenuKind', s:c.bg, s:c.bar_bg, 'bold')
+  call s:Hi('PmenuKindSel', s:c.bg, s:c.fg, 'bold')
+  call s:Hi('PmenuMatch', s:c.menu_match, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuMatchSel', s:c.menu_match, s:c.fg, 'bold')
+  call s:Hi('PmenuSbar', s:c.muted, s:c.menu_sbar, 'NONE')
+  call s:Hi('PmenuSel', s:c.bg, s:c.fg, 'NONE')
+  call s:Hi('PmenuThumb', s:c.fg, s:c.fg, 'NONE')
+  call s:Hi('PreProc', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Question', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('QuickFixLine', s:c.cur_search, s:c.bg, 'reverse')
+  call s:Hi('Search', s:c.search, s:c.bg, 'reverse')
+  call s:Hi('SignColumn', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Special', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('SpecialKey', s:c.muted, 'NONE', 'bold')
+  call s:Hi('SpellBad', s:c.spell_bad, 'NONE', 'undercurl', s:c.spell_bad)
+  call s:Hi('SpellCap', s:c.spell_cap, 'NONE', 'undercurl', s:c.spell_cap)
+  call s:Hi('SpellLocal', s:c.spell_local, 'NONE', 'undercurl', s:c.spell_local)
+  call s:Hi('SpellRare', s:c.spell_rare, 'NONE', 'undercurl', s:c.spell_rare)
+  call s:Hi('Statement', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('StatusLine', s:c.bg, s:c.fg, 'bold')
+  call s:Hi('StatusLineNC', s:c.muted, s:c.bg, 'reverse')
+  call s:Hi('TabLine', s:c.muted, s:c.bg, 'reverse')
+  call s:Hi('TabLineFill', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('TabLineSel', s:c.bg, s:c.fg, 'bold')
+  call s:Hi('Title', 'NONE', 'NONE', 'NONE')
+  call s:Hi('TitleBar', s:c.fg, s:c.title_bg, 'NONE')
+  call s:Hi('TitleBarNC', s:c.muted, s:c.title_nc_bg, 'NONE')
+  call s:Hi('Todo', s:c.todo, 'NONE', 'bold,reverse')
+  call s:Hi('ToolbarButton', s:c.fg, s:c.bg, 'bold')
+  call s:Hi('ToolbarLine', 'NONE', s:c.bg, 'NONE')
+  call s:Hi('Type', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Underlined', s:c.fg, 'NONE', 'underline')
+  call s:Hi('VertSplit', s:c.muted, s:c.bg, 'NONE')
+  call s:Hi('Visual', s:c.select, s:c.bg, 'reverse')
+  call s:Hi('VisualNOS', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('WarningMsg', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('WildMenu', s:c.search, s:c.bg, 'bold')
+
+  if s:tgc || s:t_Co >= 256
+    finish
+  endif
+
+  if s:t_Co >= 16
+    hi Normal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi ColorColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Comment ctermfg=darkgrey ctermbg=NONE cterm=bold
+    hi Conceal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Constant ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CurSearch ctermfg=magenta ctermbg=black cterm=reverse
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorIM ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLine ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=bold
+    hi DiffAdd ctermfg=darkgreen ctermbg=black cterm=reverse
+    hi DiffChange ctermfg=darkblue ctermbg=black cterm=reverse
+    hi DiffDelete ctermfg=darkred ctermbg=black cterm=reverse
+    hi DiffText ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Directory ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi EndOfBuffer ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Error ctermfg=darkred ctermbg=black cterm=bold,reverse
+    hi ErrorMsg ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi FoldColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Folded ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Identifier ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Ignore ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi IncSearch ctermfg=yellow ctermbg=black cterm=reverse
+    hi LineNr ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi MatchParen ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi ModeMsg ctermfg=NONE ctermbg=NONE cterm=bold
+    hi MoreMsg ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi NonText ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Pmenu ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtra ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtraSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuKind ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi PmenuKindSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuMatch ctermfg=NONE ctermbg=darkred cterm=reverse
+    hi PmenuMatchSel ctermfg=darkred ctermbg=NONE cterm=bold
+    hi PmenuSbar ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi PmenuSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuThumb ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi PreProc ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Question ctermfg=NONE ctermbg=NONE cterm=standout
+    hi QuickFixLine ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Search ctermfg=cyan ctermbg=black cterm=reverse
+    hi SignColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Special ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi SpecialKey ctermfg=darkgrey ctermbg=NONE cterm=bold
+    hi SpellBad ctermfg=darkred ctermbg=NONE cterm=underline
+    hi SpellCap ctermfg=darkblue ctermbg=NONE cterm=underline
+    hi SpellLocal ctermfg=darkmagenta ctermbg=NONE cterm=underline
+    hi SpellRare ctermfg=darkcyan ctermbg=NONE cterm=underline
+    hi Statement ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi StatusLine ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi StatusLineNC ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi TabLine ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi TabLineFill ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TabLineSel ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi Title ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TitleBar ctermfg=grey ctermbg=black cterm=NONE
+    hi TitleBarNC ctermfg=darkgrey ctermbg=black cterm=NONE
+    hi Todo ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarButton ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarLine ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Type ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Underlined ctermfg=NONE ctermbg=NONE cterm=underline
+    hi VertSplit ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Visual ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi VisualNOS ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi WarningMsg ctermfg=NONE ctermbg=NONE cterm=standout
+    hi WildMenu ctermfg=NONE ctermbg=NONE cterm=bold
+    finish
+  endif
+
+  if s:t_Co >= 8
+    hi Normal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi ColorColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Comment ctermfg=NONE ctermbg=NONE cterm=bold
+    hi Conceal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Constant ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CurSearch ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorIM ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLine ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=bold
+    hi DiffAdd ctermfg=darkgreen ctermbg=black cterm=reverse
+    hi DiffChange ctermfg=darkblue ctermbg=black cterm=reverse
+    hi DiffDelete ctermfg=darkred ctermbg=black cterm=reverse
+    hi DiffText ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Directory ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi EndOfBuffer ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Error ctermfg=darkred ctermbg=black cterm=bold,reverse
+    hi ErrorMsg ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi FoldColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Folded ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Identifier ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Ignore ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi IncSearch ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi LineNr ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi MatchParen ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi ModeMsg ctermfg=NONE ctermbg=NONE cterm=bold
+    hi MoreMsg ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi NonText ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Pmenu ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtra ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtraSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuKind ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi PmenuKindSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuMatch ctermfg=NONE ctermbg=darkred cterm=reverse
+    hi PmenuMatchSel ctermfg=darkred ctermbg=NONE cterm=bold
+    hi PmenuSbar ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuThumb ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi PreProc ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Question ctermfg=NONE ctermbg=NONE cterm=standout
+    hi QuickFixLine ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Search ctermfg=darkcyan ctermbg=black cterm=reverse
+    hi SignColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Special ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi SpecialKey ctermfg=NONE ctermbg=NONE cterm=bold
+    hi SpellBad ctermfg=darkred ctermbg=NONE cterm=underline
+    hi SpellCap ctermfg=darkblue ctermbg=NONE cterm=underline
+    hi SpellLocal ctermfg=darkmagenta ctermbg=NONE cterm=underline
+    hi SpellRare ctermfg=darkcyan ctermbg=NONE cterm=underline
+    hi Statement ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi StatusLine ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi StatusLineNC ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi TabLine ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi TabLineFill ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TabLineSel ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi Title ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TitleBar ctermfg=grey ctermbg=black cterm=NONE
+    hi TitleBarNC ctermfg=darkgrey ctermbg=black cterm=NONE
+    hi Todo ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarButton ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarLine ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Type ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Underlined ctermfg=NONE ctermbg=NONE cterm=underline
+    hi VertSplit ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Visual ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi VisualNOS ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi WarningMsg ctermfg=NONE ctermbg=NONE cterm=standout
+    hi WildMenu ctermfg=NONE ctermbg=NONE cterm=bold
+    finish
+  endif
+
+  if s:t_Co >= 0
+    hi CursorLineFold term=underline
+    hi CursorLineSign term=underline
+    hi Float term=NONE
+    hi Function term=NONE
+    hi Number term=NONE
+    hi StatusLineTerm term=bold,reverse
+    hi StatusLineTermNC term=bold,underline
+    hi Terminal term=NONE
+    finish
+  endif
+
+  finish
+endif
+
+if &background == 'light'
+  let g:terminal_ansi_colors = s:term_light
+  " Nvim uses g:terminal_color_{0-15} instead
+  for i in range(g:terminal_ansi_colors->len())
+    let g:terminal_color_{i} = g:terminal_ansi_colors[i]
+  endfor
+
+  call s:Hi('Normal', s:c.fg, s:c.bg, 'NONE')
+  call s:Hi('ColorColumn', 'NONE', s:c.color_column, 'NONE')
+  call s:Hi('Comment', s:c.fg, 'NONE', 'bold')
+  call s:Hi('Conceal', 'NONE', 'NONE', 'NONE')
+  call s:Hi('Constant', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('CurSearch', s:c.cur_search, s:c.fg, 'reverse')
+  call s:Hi('Cursor', 'NONE', 'NONE', 'reverse')
+  call s:Hi('CursorColumn', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('CursorIM', s:c.fg, s:c.cursor_im, 'NONE')
+  call s:Hi('CursorLine', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('CursorLineNr', s:c.fg, s:c.cursor_line, 'NONE')
+  call s:Hi('DiffAdd', s:c.diff_add, s:c.fg, 'reverse')
+  call s:Hi('DiffChange', s:c.diff_change, s:c.fg, 'reverse')
+  call s:Hi('DiffDelete', s:c.diff_delete, s:c.fg, 'reverse')
+  call s:Hi('DiffText', s:c.diff_text, s:c.fg, 'reverse')
+  call s:Hi('Directory', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('EndOfBuffer', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Error', s:c.error, s:c.fg, 'bold,reverse')
+  call s:Hi('ErrorMsg', s:c.fg, s:c.bg, 'reverse')
+  call s:Hi('FoldColumn', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Folded', s:c.muted, s:c.bg, 'NONE')
+  call s:Hi('Identifier', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Ignore', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('IncSearch', s:c.select, s:c.fg, 'reverse')
+  call s:Hi('LineNr', s:c.line_nr, 'NONE', 'NONE')
+  call s:Hi('MatchParen', s:c.match_paren, s:c.bg, 'bold')
+  call s:Hi('ModeMsg', s:c.fg, 'NONE', 'bold')
+  call s:Hi('MoreMsg', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('NonText', s:c.muted, 'NONE', 'NONE')
+  call s:Hi('Pmenu', s:c.fg, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuExtra', s:c.fg, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuExtraSel', s:c.bg, s:c.fg, 'NONE')
+  call s:Hi('PmenuKind', s:c.fg, s:c.bar_bg, 'bold')
+  call s:Hi('PmenuKindSel', s:c.bg, s:c.fg, 'bold')
+  call s:Hi('PmenuMatch', s:c.menu_match, s:c.bar_bg, 'NONE')
+  call s:Hi('PmenuMatchSel', s:c.menu_match, s:c.fg, 'bold')
+  call s:Hi('PmenuSbar', s:c.fg, s:c.menu_sbar, 'NONE')
+  call s:Hi('PmenuSel', s:c.bg, s:c.fg, 'NONE')
+  call s:Hi('PmenuThumb', s:c.fg, s:c.fg, 'NONE')
+  call s:Hi('PreProc', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Question', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('QuickFixLine', s:c.cur_search, s:c.fg, 'reverse')
+  call s:Hi('Search', s:c.search, s:c.fg, 'reverse')
+  call s:Hi('SignColumn', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Special', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('SpecialKey', s:c.muted, 'NONE', 'bold')
+  call s:Hi('SpellBad', s:c.spell_bad, s:c.bg, 'undercurl', s:c.spell_bad)
+  call s:Hi('SpellCap', s:c.spell_cap, s:c.bg, 'undercurl', s:c.spell_cap)
+  call s:Hi('SpellLocal', s:c.spell_local, s:c.bg, 'undercurl', s:c.spell_local)
+  call s:Hi('SpellRare', s:c.spell_rare, s:c.bg, 'undercurl', s:c.spell_rare)
+  call s:Hi('Statement', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('StatusLine', s:c.bar_fg, s:c.fg, 'bold')
+  call s:Hi('StatusLineNC', s:c.fg, s:c.bar_bg, 'NONE')
+  call s:Hi('TabLine', s:c.fg, s:c.bar_bg, 'NONE')
+  call s:Hi('TabLineFill', s:c.fg, s:c.bg, 'NONE')
+  call s:Hi('TabLineSel', s:c.bar_fg, s:c.fg, 'bold')
+  call s:Hi('Title', 'NONE', 'NONE', 'NONE')
+  call s:Hi('TitleBar', s:c.fg, s:c.title_bg, 'NONE')
+  call s:Hi('TitleBarNC', s:c.muted, s:c.title_nc_bg, 'NONE')
+  call s:Hi('Todo', s:c.todo, s:c.fg, 'bold,reverse')
+  call s:Hi('ToolbarButton', s:c.fg, s:c.bg, 'bold')
+  call s:Hi('ToolbarLine', 'NONE', s:c.bg, 'NONE')
+  call s:Hi('Type', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('Underlined', s:c.fg, 'NONE', 'underline')
+  call s:Hi('VertSplit', s:c.muted, s:c.bg, 'NONE')
+  call s:Hi('Visual', s:c.select, s:c.fg, 'reverse')
+  call s:Hi('VisualNOS', 'NONE', s:c.cursor_line, 'NONE')
+  call s:Hi('WarningMsg', s:c.fg, 'NONE', 'NONE')
+  call s:Hi('WildMenu', s:c.fg, s:c.cursor_line, 'bold')
+
+  if s:tgc || s:t_Co >= 256
+    finish
+  endif
+
+  if s:t_Co >= 16
+    hi Normal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi ColorColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Comment ctermfg=NONE ctermbg=NONE cterm=bold
+    hi Conceal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Constant ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CurSearch ctermfg=magenta ctermbg=black cterm=reverse
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorIM ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLine ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=bold
+    hi DiffAdd ctermfg=darkgreen ctermbg=black cterm=reverse
+    hi DiffChange ctermfg=darkblue ctermbg=black cterm=reverse
+    hi DiffDelete ctermfg=darkred ctermbg=black cterm=reverse
+    hi DiffText ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Directory ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi EndOfBuffer ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Error ctermfg=darkred ctermbg=black cterm=bold,reverse
+    hi ErrorMsg ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi FoldColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Folded ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Identifier ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Ignore ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi IncSearch ctermfg=yellow ctermbg=black cterm=reverse
+    hi LineNr ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi MatchParen ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi ModeMsg ctermfg=NONE ctermbg=NONE cterm=bold
+    hi MoreMsg ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi NonText ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Pmenu ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtra ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtraSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuKind ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi PmenuKindSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuMatch ctermfg=NONE ctermbg=darkred cterm=reverse
+    hi PmenuMatchSel ctermfg=darkred ctermbg=NONE cterm=bold
+    hi PmenuSbar ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi PmenuSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuThumb ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi PreProc ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Question ctermfg=NONE ctermbg=NONE cterm=standout
+    hi QuickFixLine ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Search ctermfg=cyan ctermbg=black cterm=reverse
+    hi SignColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Special ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi SpecialKey ctermfg=darkgrey ctermbg=NONE cterm=bold
+    hi SpellBad ctermfg=darkred ctermbg=NONE cterm=underline
+    hi SpellCap ctermfg=darkblue ctermbg=NONE cterm=underline
+    hi SpellLocal ctermfg=darkmagenta ctermbg=NONE cterm=underline
+    hi SpellRare ctermfg=darkcyan ctermbg=NONE cterm=underline
+    hi Statement ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi StatusLine ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi StatusLineNC ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi TabLine ctermfg=darkgrey ctermbg=NONE cterm=reverse
+    hi TabLineFill ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TabLineSel ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi Title ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TitleBar ctermfg=black ctermbg=white cterm=NONE
+    hi TitleBarNC ctermfg=darkgrey ctermbg=white cterm=NONE
+    hi Todo ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarButton ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarLine ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Type ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Underlined ctermfg=NONE ctermbg=NONE cterm=underline
+    hi VertSplit ctermfg=darkgrey ctermbg=NONE cterm=NONE
+    hi Visual ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi VisualNOS ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi WarningMsg ctermfg=NONE ctermbg=NONE cterm=standout
+    hi WildMenu ctermfg=NONE ctermbg=NONE cterm=bold
+    finish
+  endif
+
+  if s:t_Co >= 8
+    hi Normal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi ColorColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Comment ctermfg=NONE ctermbg=NONE cterm=bold
+    hi Conceal ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Constant ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CurSearch ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Cursor ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi CursorColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorIM ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLine ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi CursorLineNr ctermfg=NONE ctermbg=NONE cterm=bold
+    hi DiffAdd ctermfg=darkgreen ctermbg=black cterm=reverse
+    hi DiffChange ctermfg=darkblue ctermbg=black cterm=reverse
+    hi DiffDelete ctermfg=darkred ctermbg=black cterm=reverse
+    hi DiffText ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Directory ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi EndOfBuffer ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Error ctermfg=darkred ctermbg=black cterm=bold,reverse
+    hi ErrorMsg ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi FoldColumn ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Folded ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Identifier ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Ignore ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi IncSearch ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi LineNr ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi MatchParen ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi ModeMsg ctermfg=NONE ctermbg=NONE cterm=bold
+    hi MoreMsg ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi NonText ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Pmenu ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtra ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuExtraSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuKind ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi PmenuKindSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuMatch ctermfg=NONE ctermbg=darkred cterm=reverse
+    hi PmenuMatchSel ctermfg=darkred ctermbg=NONE cterm=bold
+    hi PmenuSbar ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi PmenuSel ctermfg=NONE ctermbg=NONE cterm=bold
+    hi PmenuThumb ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi PreProc ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Question ctermfg=NONE ctermbg=NONE cterm=standout
+    hi QuickFixLine ctermfg=darkmagenta ctermbg=black cterm=reverse
+    hi Search ctermfg=darkcyan ctermbg=black cterm=reverse
+    hi SignColumn ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Special ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi SpecialKey ctermfg=NONE ctermbg=NONE cterm=bold
+    hi SpellBad ctermfg=darkred ctermbg=NONE cterm=underline
+    hi SpellCap ctermfg=darkblue ctermbg=NONE cterm=underline
+    hi SpellLocal ctermfg=darkmagenta ctermbg=NONE cterm=underline
+    hi SpellRare ctermfg=darkcyan ctermbg=NONE cterm=underline
+    hi Statement ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi StatusLine ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi StatusLineNC ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi TabLine ctermfg=NONE ctermbg=NONE cterm=bold,underline
+    hi TabLineFill ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TabLineSel ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi Title ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi TitleBar ctermfg=black ctermbg=white cterm=NONE
+    hi TitleBarNC ctermfg=darkgrey ctermbg=white cterm=NONE
+    hi Todo ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarButton ctermfg=NONE ctermbg=NONE cterm=bold,reverse
+    hi ToolbarLine ctermfg=NONE ctermbg=NONE cterm=reverse
+    hi Type ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Underlined ctermfg=NONE ctermbg=NONE cterm=underline
+    hi VertSplit ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi Visual ctermfg=darkyellow ctermbg=black cterm=reverse
+    hi VisualNOS ctermfg=NONE ctermbg=NONE cterm=NONE
+    hi WarningMsg ctermfg=NONE ctermbg=NONE cterm=standout
+    hi WildMenu ctermfg=NONE ctermbg=NONE cterm=bold
+    finish
+  endif
+
+  if s:t_Co >= 0
+    hi CursorLineFold term=underline
+    hi CursorLineSign term=underline
+    hi Float term=NONE
+    hi Function term=NONE
+    hi Number term=NONE
+    hi StatusLineTerm term=bold,reverse
+    hi StatusLineTermNC term=bold,underline
+    hi Terminal term=NONE
+    finish
+  endif
+
+endif
+
+" vim: et ts=8 sw=2 sts=2
