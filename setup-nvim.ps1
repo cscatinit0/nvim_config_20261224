@@ -141,7 +141,7 @@ else { Install-Package 'LuaLS.lua-language-server' }
 # -----------------------------------------------------------------------------
 # Step 6 (only with -Treesitter): Install the tools that build syntax parsers
 # Parsers are compiled on your machine, so this needs a C++ compiler and the
-# tree-sitter command-line tool.
+# tree-sitter command-line tool, version 0.26.1 or newer.
 # -----------------------------------------------------------------------------
 if ($Treesitter) {
     Write-Step 'Step 6: C++ compiler and tree-sitter'
@@ -160,6 +160,13 @@ if ($Treesitter) {
 
     if (Test-Command tree-sitter) { Write-Host 'tree-sitter already installed.' }
     else { Install-Package 'tree-sitter.tree-sitter-cli' }
+
+    # "tree-sitter --version" looks like "tree-sitter 0.26.1".
+    $versionLine = tree-sitter --version | Select-Object -First 1
+    if ($versionLine -notmatch '(\d+\.\d+\.\d+)') { throw "Could not read the tree-sitter version: $versionLine" }
+    if ([version]$Matches[1] -lt [version]'0.26.1') {
+        throw "$versionLine is too old. Run: winget upgrade --id tree-sitter.tree-sitter-cli"
+    }
 }
 
 

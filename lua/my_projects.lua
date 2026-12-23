@@ -51,10 +51,11 @@ local function find_root(dir)
   end
 end
 
--- Same style for every path: "\" separators and one "\" at the end
+-- Same style for every path: one separator at the end, and only "\" on Windows
+local separator = vim.fn.has("win32") == 1 and "\\" or "/"
 local function clean(path)
-  path = vim.trim(path):gsub("/", "\\"):gsub("\\+$", "")
-  return path == "" and "" or path .. "\\"
+  path = vim.trim(path):gsub("/", separator):gsub(separator .. "+$", "")
+  return path == "" and "" or path .. separator
 end
 
 local function add_project()
@@ -82,7 +83,7 @@ local function add_project()
     local path = clean(line)
     local key = vim.fn.tolower(path)
     if key == vim.fn.tolower(root) then is_new = false end
-    if path ~= "" and path ~= ".\\" and not seen[key] then
+    if path ~= "" and path ~= "." .. separator and not seen[key] then
       seen[key] = true
       table.insert(new, path)
     end

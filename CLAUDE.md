@@ -4,10 +4,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Personal Neovim config on Windows (`%LOCALAPPDATA%\nvim`), used for C#, Razor Pages and Blazor on .NET 10.
+Personal Neovim config, mainly on Windows (`%LOCALAPPDATA%\nvim`) and also on Linux (`~/.config/nvim`), used for C#, Razor Pages and Blazor on .NET 10.
 Goals: minimal, super fast, efficient. Prefer Neovim built-ins over plugins, and don't add a plugin unless asked.
 
-Needs Neovim 0.12+ (`vim.pack`, required by `roslyn.nvim`), Git, ripgrep, fzf, the .NET 10 SDK, and `roslyn-language-server` and `lua-language-server` on PATH.
+## External tools
+
+| Tool | Used by |
+| --- | --- |
+| Neovim 0.12+ | `vim.pack`, `roslyn.nvim` |
+| Git | `vim.pack` |
+| `rg`, `fzf` | `lua/module_search.lua` |
+| .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
+| `lua-language-server` | `lua/lua_lsp.lua` |
+| `xclip` or `wl-copy` (Linux only) | `clipboard` option in `init.lua` |
+| C/C++ compiler, `tree-sitter` 0.26.1+ (optional) | the Treesitter switch of the setup scripts |
+
+**Keep the config, this table and both setup scripts in sync.** When a change adds, removes or replaces a tool, or needs a newer version of one, update all of these in the same change:
+
+1. `setup-nvim.ps1`: the winget package, or the `dotnet tool` command.
+2. `setup-nvim.sh`: the package name for every package manager, and the official download where a package is missing or too old.
+3. The table above, and the "Needs ..." comment at the top of the Lua module.
+
+Before removing a tool from the scripts, check that no other module uses it. To find the programs that the config starts (`roslyn-language-server` is missing from the result, because `roslyn.nvim` starts it):
+
+```powershell
+rg -n "vim\.system|vim\.fn\.(system|systemlist|jobstart|executable)|cmd = \{" init.lua lua
+```
+
+Plugins need no change in the scripts: step 8 starts Neovim, and `vim.pack.add` downloads them.
 
 ## Commands
 
@@ -21,6 +45,9 @@ nvim --startuptime "$env:TEMP\nvim-startup.log" "+qa"
 # Install the tools (does not create or replace config files)
 powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 
+# The same on Linux
+sh ~/.config/nvim/setup-nvim.sh
+
 # Update the language server
 dotnet tool update --global roslyn-language-server --prerelease
 ```
@@ -32,6 +59,7 @@ There are no automated tests.
 ## Things to know before editing
 
 - **`setup-nvim.ps1` only installs tools and plugins.** It holds no copies of the config files; those live in Git. On a new PC, clone the repository into `%LOCALAPPDATA%\nvim` first, or the script stops at step 7. It also runs `git init` if `.git` is missing, because `lua_ls` finds the project root by it.
+- **`setup-nvim.sh` is the Linux version**, for apt, dnf, pacman, zypper, apk and Homebrew. It is plain `sh`, because Alpine has no bash. When a package is missing or too old, it downloads the official release into `~/.local` or `~/.dotnet`. Keep its steps the same as in `setup-nvim.ps1`, and keep its line endings LF.
 - **Treesitter is opt-in.** It was removed from the default config. The script's `-Treesitter` switch adds it to the end of `init.lua`, along with a C++ compiler (several GB). Without it, highlighting is Vim's regex syntax plus whatever the language server sends.
 - **`init.lua` loads `quiet_custom` and the `lua/` modules at the end.** Keep them last, so an error in them can't stop the editor options and keys above.
 - **`oil.nvim` is the file explorer** and replaces netrw. It uses its default options, except that deleted files go to the Recycle Bin. Don't lazy-load it; its docs advise against that.

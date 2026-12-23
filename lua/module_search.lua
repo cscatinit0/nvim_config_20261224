@@ -30,8 +30,7 @@
 --   name\c           ignore case for this search, as in Vim's / search
 --   name\C           match case for this search
 --
--- Needs:  winget install BurntSushi.ripgrep.MSVC
---         winget install junegunn.fzf
+-- Needs ripgrep and fzf. The setup script installs both.
 -- ============================================================
 
 local context = {}   -- where the search was opened: win, buf and dir
@@ -359,7 +358,7 @@ local function search()
     return show({}, "Type at least " .. min_length .. " characters")
   end
   if vim.fn.executable("fzf") == 0 or vim.fn.executable("rg") == 0 then
-    return show({}, "Install rg and fzf, then restart: winget install BurntSushi.ripgrep.MSVC; winget install junegunn.fzf")
+    return show({}, "rg or fzf is missing. Run setup-nvim.ps1 (Windows) or setup-nvim.sh (Linux), then restart")
   end
 
   local ignore_case = mode == 3 or mode == 1 and not phrase:find("%u")
