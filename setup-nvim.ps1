@@ -173,6 +173,26 @@ if ($LASTEXITCODE -ne 0) { Write-Warning 'Certificate not trusted. You can run t
 
 
 # -----------------------------------------------------------------------------
+# Step 9: Offer Treesitter highlighting (optional)
+# Asked, not installed by default, because of the download size. Without a
+# keyboard to answer on, it is skipped.
+# -----------------------------------------------------------------------------
+Write-Step 'Step 9: Treesitter highlighting (optional)'
+if (Select-String -Path $configFile -Pattern 'nvim-treesitter' -SimpleMatch -Quiet) {
+    Write-Host 'Already added.'
+}
+elseif ([Console]::IsInputRedirected) { Write-Host 'Skipped. See README.md to add it later.' }
+else {
+    Write-Warning 'This can download several GB (a C++ compiler), if you do not have one yet.'
+    if ((Read-Host 'Install Treesitter highlighting? [y/N]') -match '^\s*y(es)?\s*$') {
+        try { & "$PSScriptRoot\scripts-ps\add-treesitter-highlighting.ps1" }
+        catch { Write-Warning "Treesitter was not added: $_" }
+    }
+    else { Write-Host 'Skipped. See README.md to add it later.' }
+}
+
+
+# -----------------------------------------------------------------------------
 # Done
 # -----------------------------------------------------------------------------
 Write-Host "`nSetup finished." -ForegroundColor Green

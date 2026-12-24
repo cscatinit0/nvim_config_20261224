@@ -84,7 +84,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
 - **oil.nvim**: don't lazy-load it; its docs advise against that.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
-- **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. Don't add it to the default config.
+- **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. The setup scripts ask about it at the end, with No as the default. Don't add it to the default config.
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.

@@ -264,6 +264,25 @@ case ${SHELL:-} in
     */fish) warn 'fish does not read ~/.profile. Run: fish_add_path ~/.local/bin ~/.dotnet ~/.dotnet/tools' ;;
 esac
 
+# -----------------------------------------------------------------------------
+# Step 9: Offer Treesitter highlighting (optional)
+# Asked, not installed by default, because of the download size. Without a
+# keyboard to answer on, it is skipped.
+# -----------------------------------------------------------------------------
+step 'Step 9: Treesitter highlighting (optional)'
+if grep -q nvim-treesitter "$config/init.lua"; then echo 'Already added.'
+elif [ ! -t 0 ]; then echo 'Skipped. See README.md to add it later.'
+else
+    warn 'This downloads a C compiler and tools if you do not have them, which can be large.'
+    printf 'Install Treesitter highlighting? [y/N] '
+    read -r answer || answer=
+    case $answer in
+        [Yy]|[Yy][Ee][Ss])
+            sh "$(dirname "$0")/scripts-sh/add-treesitter-highlighting.sh" || warn 'Treesitter was not added.' ;;
+        *) echo 'Skipped. See README.md to add it later.' ;;
+    esac
+fi
+
 printf '\nSetup finished.\n'
 echo 'Open a NEW terminal, go to your project folder and run: nvim .'
 echo 'Run :checkhealth vim.lsp in a .cs or .razor file to confirm "roslyn" is active,'

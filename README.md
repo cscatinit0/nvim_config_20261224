@@ -158,7 +158,9 @@ sh ~/.config/nvim/scripts-sh/create-blazor-sample.sh
 
 Tree-sitter is a parser that reads your code as a tree of classes, methods, tags and so on. Neovim's default highlighting matches text patterns instead. With Tree-sitter, colors follow the real structure of the code, which helps most where languages are mixed, as in Razor and HTML files. How much looks different depends on the color theme.
 
-These scripts add the [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) plugin and compile parsers for C#, Razor, HTML, CSS and JavaScript. They need a C/C++ compiler (several GB on Windows) and the `tree-sitter` tool 0.26.1 or newer, and install them if they are missing. Run one after the setup script.
+These scripts add the [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) plugin and compile parsers for C#, Razor, HTML, CSS and JavaScript. They need a C/C++ compiler (several GB on Windows) and the `tree-sitter` tool 0.26.1 or newer, and install them if they are missing.
+
+The setup script asks about this at the end. Answer `y` to add it, or press Enter to skip it. To add it later, run one of these after the setup script.
 
 Windows, in the config folder:
 
