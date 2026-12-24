@@ -31,7 +31,7 @@
 --   name\C           match case for this search
 -- Arabic and Persian: letters that look alike find each other, such as ك and ک.
 --
--- Needs ripgrep and fzf. The setup script installs both.
+-- The keys are in lua/keymaps.lua. Needs ripgrep and fzf. The setup script installs both.
 -- ============================================================
 
 local context = {}   -- where the search was opened: win, buf and dir
@@ -44,7 +44,6 @@ local function opened_buffers()
 end
 
 -- ==================== EDIT SETTINGS HERE ====================
-local open_key = "<leader>s"
 local size = 0.9            -- part of the screen the window covers
 local min_length = 2        -- shorter phrases are not searched
 local max_results = 500
@@ -560,36 +559,19 @@ local function create_parts()
 
   local buf = bufs.input
   local last_phrase = ""
-  local function map(target, mode, key, action)
-    vim.keymap.set(mode, key, action, { buffer = target, nowait = true })
-  end
-  for _, target in ipairs({ bufs.input, bufs.results }) do
-    for i = 1, math.min(#scopes, 9) do
-      map(target, { "n", "i" }, "<M-" .. i .. ">", function() select_scope(i) end)
-    end
-    map(target, { "n", "i" }, "<Tab>", function() select_scope(selected % #scopes + 1) end)
-    map(target, { "n", "i" }, "<S-Tab>", function() select_scope((selected - 2) % #scopes + 1) end)
-    map(target, { "n", "i" }, "<M-c>", change_case)
-    map(target, "n", "<CR>", open_result)
-  end
-
-  map(buf, { "n", "i" }, "<Down>", function() move(1) end)
-  map(buf, { "n", "i" }, "<Up>", function() move(-1) end)
-  map(buf, { "n", "i" }, "<PageDown>", function() move(vim.api.nvim_win_get_height(wins.results)) end)
-  map(buf, { "n", "i" }, "<PageUp>", function() move(-vim.api.nvim_win_get_height(wins.results)) end)
-  map(buf, { "n", "i" }, "<Esc>", function() vim.api.nvim_set_current_win(wins.results) end)
-  -- Leave insert mode first, so the cursor lands exactly on the match
-  vim.keymap.set("i", "<CR>", [[<C-\><C-n><CR>]], { buffer = buf, remap = true })
-
-  -- These don't close the search: only :q! does
-  map(bufs.results, "n", "<Esc>", "<Nop>")
-  map(bufs.results, "n", "q", "<Nop>")
-  for _, key in ipairs({ "i", "a" }) do
-    map(bufs.results, "n", key, function()
+  require("keymaps").search(bufs.input, bufs.results, #scopes, {
+    select_scope = select_scope,
+    next_scope = function(step) select_scope((selected - 1 + step) % #scopes + 1) end,
+    change_case = change_case,
+    open_result = open_result,
+    move = move,
+    move_page = function(step) move(step * vim.api.nvim_win_get_height(wins.results)) end,
+    go_to_results = function() vim.api.nvim_set_current_win(wins.results) end,
+    go_to_input = function()
       vim.api.nvim_set_current_win(wins.input)
       vim.cmd("startinsert!")   -- "!" types at the end of the phrase
-    end)
-  end
+    end,
+  })
   -- Also after a mouse click: no insert mode in the results
   vim.api.nvim_create_autocmd("BufEnter", { buffer = bufs.results, callback = function() vim.cmd.stopinsert() end })
 
@@ -649,5 +631,4 @@ local function open()
   end
 end
 
-vim.keymap.set("n", open_key, open)
 vim.api.nvim_create_user_command("Search", open, {})

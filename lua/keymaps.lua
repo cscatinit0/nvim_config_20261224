@@ -1,0 +1,76 @@
+-- All custom keys. Loaded by require("keymaps") in init.lua.
+-- Keys at the top work everywhere. Keys inside a function work in one buffer only:
+-- the function runs when a language server starts, or when that window opens.
+
+-- Space is the "leader" key that starts custom shortcuts
+vim.g.mapleader = " "
+
+local M = {}
+local map = vim.keymap.set
+
+-- ==================== Everywhere ====================
+map("n", "-", "<cmd>Oil<cr>")                     -- file explorer: the current file's folder
+map("n", "<leader>s", "<cmd>Search<cr>")          -- search window
+map("n", "<leader>e", vim.diagnostic.open_float)  -- full error message
+
+-- Space t opens a terminal; Esc Esc leaves typing mode in it
+map("n", "<leader>t", "<cmd>botright 12split | terminal<cr>")
+map("t", "<Esc><Esc>", [[<C-\><C-n>]])
+
+-- Ctrl-k c: comment; Ctrl-k u: uncomment (Ctrl may stay held for the second key)
+local comment = require("comment")
+for _, key in ipairs({ "c", "<C-c>" }) do
+  map({ "n", "x" }, "<C-k>" .. key, function() comment(true) end)
+end
+for _, key in ipairs({ "u", "<C-u>" }) do
+  map({ "n", "x" }, "<C-k>" .. key, function() comment(false) end)
+end
+
+-- ==================== After a language server starts (init.lua) ====================
+function M.lsp(buf)
+  map("n", "gd", vim.lsp.buf.definition, { buffer = buf })   -- go to definition
+  map("n", "<leader>f", vim.lsp.buf.format, { buffer = buf })   -- format the file
+  map("i", "<C-Space>", vim.lsp.completion.get, { buffer = buf })   -- open the suggestion list
+end
+
+-- ==================== In the projects list (lua/my_projects.lua) ====================
+function M.projects(buf, close, open)
+  local opts = { buffer = buf, nowait = true }
+  map("n", "q", close, opts)
+  map("n", "<Esc>", close, opts)
+  map("n", "<CR>", open, opts)
+end
+
+-- ==================== In the search window (lua/module_search.lua) ====================
+-- "run" holds the functions of the search window
+function M.search(input, results, scope_count, run)
+  local both = { "n", "i" }
+  for _, buf in ipairs({ input, results }) do
+    local opts = { buffer = buf, nowait = true }
+    for i = 1, math.min(scope_count, 9) do
+      map(both, "<M-" .. i .. ">", function() run.select_scope(i) end, opts)
+    end
+    map(both, "<Tab>", function() run.next_scope(1) end, opts)
+    map(both, "<S-Tab>", function() run.next_scope(-1) end, opts)
+    map(both, "<M-c>", run.change_case, opts)
+    map("n", "<CR>", run.open_result, opts)
+  end
+
+  local opts = { buffer = input, nowait = true }
+  map(both, "<Down>", function() run.move(1) end, opts)
+  map(both, "<Up>", function() run.move(-1) end, opts)
+  map(both, "<PageDown>", function() run.move_page(1) end, opts)
+  map(both, "<PageUp>", function() run.move_page(-1) end, opts)
+  map(both, "<Esc>", run.go_to_results, opts)
+  -- Leave insert mode first, so the cursor lands exactly on the match
+  map("i", "<CR>", [[<C-\><C-n><CR>]], { buffer = input, remap = true })
+
+  opts = { buffer = results, nowait = true }
+  -- These don't close the search: only :q! does
+  map("n", "<Esc>", "<Nop>", opts)
+  map("n", "q", "<Nop>", opts)
+  map("n", "i", run.go_to_input, opts)
+  map("n", "a", run.go_to_input, opts)
+end
+
+return M

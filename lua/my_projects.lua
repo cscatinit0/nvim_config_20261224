@@ -136,10 +136,7 @@ local function show_projects()
   vim.wo[float][0].winhighlight = "NormalFloat:MyProjectFloat"
   vim.fn.matchadd("MyProjectPath", [[\S.*]])
 
-  local function map(key, action) vim.keymap.set("n", key, action, { buffer = buf, nowait = true }) end
-  map("q", close_list)
-  map("<Esc>", close_list)
-  map("<CR>", function()
+  require("keymaps").projects(buf, close_list, function()
     local path = vim.trim(vim.api.nvim_get_current_line())
     if vim.fn.isdirectory(path) == 0 then return print("Invalid project format!") end
     if not close_list() then return end
