@@ -51,6 +51,9 @@ require("lua_lsp")
 -- Git branch and language servers in the status line (lua/status_line.lua)
 require("status_line")
 
+-- Marks next to lines that differ from the last Git commit (lua/git_signs.lua)
+require("git_signs")
+
 -- :ReloadNeovim restarts Neovim and opens the same files again (lua/reload.lua)
 require("reload")
 

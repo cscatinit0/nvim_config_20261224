@@ -20,6 +20,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
 | Status line | `lua/status_line.lua` |
+| Git marks next to changed lines | `lua/git_signs.lua` |
 | Restart (`:ReloadNeovim`) | `lua/reload.lua` |
 | Change a theme color | `colors/quiet_custom.vim`, only the palette in the first 80 lines |
 | Color of `if`, `return` and their brackets | `colors/quiet_custom.vim`, only the `lua << LUA` block |
@@ -34,7 +35,7 @@ When you add, rename or remove a file, update this map.
 | Tool | Used by |
 | --- | --- |
 | Neovim 0.12+ | `vim.pack`, `roslyn.nvim` |
-| Git | `vim.pack` |
+| Git | `vim.pack`, `lua/git_signs.lua` |
 | `rg`, `fzf` | `lua/module_search.lua` |
 | .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
 | `lua-language-server` | `lua/lua_lsp.lua` |
