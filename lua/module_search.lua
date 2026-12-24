@@ -29,6 +29,7 @@
 -- Case: "smart case" ignores case until you type a capital letter.
 --   name\c           ignore case for this search, as in Vim's / search
 --   name\C           match case for this search
+-- Arabic and Persian: letters that look alike find each other, such as ك and ک.
 --
 -- Needs ripgrep and fzf. The setup script installs both.
 -- ============================================================
@@ -59,6 +60,10 @@ local scopes = {
   { name = "current directory", folder = function() return context.dir end },
   { name = "project",           folder = function() return require("my_projects").find_root(context.dir) end },
 }
+
+-- Arabic and Persian letters and digits that look alike: each group matches as one letter
+local look_alike = { "اأإآٱ", "یيىئ", "کك", "هةۀہھە", "وؤ",
+  "۰٠", "۱١", "۲٢", "۳٣", "۴٤", "۵٥", "۶٦", "۷٧", "۸٨", "۹٩" }
 -- ============================================================
 
 local space = vim.api.nvim_create_namespace("module_search")
@@ -90,6 +95,39 @@ local function draw_scopes()
   vim.api.nvim_buf_set_lines(bufs.scopes, 0, -1, false, { top, middle, bottom })
 end
 
+-- All letters above are 2 bytes long, so replacing one never moves the highlight positions
+local arabic = "[\216-\219][\128-\191]"
+local same, class = {}, {}   -- for each letter: the first of its group, and its group for rg
+for _, group in ipairs(look_alike) do
+  for char in group:gmatch(arabic) do
+    same[char], class[char] = group:sub(1, 2), "[" .. group .. "]"
+  end
+end
+
+local function fold(text)
+  return (text:gsub(arabic, same))
+end
+
+-- fzf knows nothing about look-alike letters, so it gets folded text. Only the text of a
+-- row changes, not its path. The real text is kept in originals, to show it in the results.
+local function fold_rows(rows, originals)
+  return (rows:gsub("([^\n]-\t%d+\t)([^\n]*)", function(head, text)
+    local folded = fold(text)
+    if folded ~= text then originals[head] = text end
+    return head .. folded
+  end))
+end
+
+-- Lower case for all languages: Lua's lower() only knows A to Z. A letter whose lower
+-- case has another size in bytes stays as it is, so the highlight positions don't move.
+local function lower(text)
+  if not text:find("[\128-\255]") then return text:lower() end   -- fast way
+  return (text:gsub("[%z\1-\127\194-\244][\128-\191]*", function(char)
+    local small = vim.fn.tolower(char)
+    return #small == #char and small or char
+  end))
+end
+
 -- Find where the letters are closest together: a list of { first, last } bytes
 local function find_matches(text, chars)
   local best, best_length = {}, math.huge
@@ -117,13 +155,14 @@ end
 
 -- Turn rows from fzf into results, with the closest letters first.
 -- A row is: path or buffer number, tab, line number, tab, text
-local function rank(rows, phrase, ignore_case)
-  local chars = vim.fn.split(ignore_case and phrase:lower() or phrase, [[\zs]])
+local function rank(rows, phrase, ignore_case, originals)
+  local chars = vim.fn.split(fold(ignore_case and lower(phrase) or phrase), [[\zs]])
   local results = {}
   for i, row in ipairs(rows) do
     local source, line, text = row:match("^(.-)\t(%d+)\t(.*)$")
     if source then
-      local matches, length = find_matches(ignore_case and text:lower() or text, chars)
+      text = originals[source .. "\t" .. line .. "\t"] or text
+      local matches, length = find_matches(fold(ignore_case and lower(text) or text), chars)
       table.insert(results, { source = source, line = tonumber(line), text = text,
         matches = matches, length = length, order = i })
     end
@@ -279,12 +318,12 @@ end
 
 -- rg quickly finds lines that have the letters in the right order. They go to fzf sorted by
 -- path, because fzf keeps that order for equal scores: so every search gives the same list.
-local function start_rg(dir, phrase, ignore_case, fzf)
+local function start_rg(dir, phrase, ignore_case, fzf, prepare)
   local letters = {}
   for _, char in ipairs(vim.fn.split(phrase, [[\zs]])) do
     -- Write signs such as ( and * as codes, so they have no special meaning
     if char:find("^[%p%s]$") then char = ("\\x%02x"):format(char:byte()) end
-    table.insert(letters, char)
+    table.insert(letters, (char:gsub(arabic, class)))
   end
   local function run(sort, on_data, on_exit)
     return vim.system({ "rg", "--sort=" .. sort, "--no-config", "--no-messages", "--hidden", "--glob=!.git",
@@ -307,13 +346,25 @@ local function start_rg(dir, phrase, ignore_case, fzf)
   end, vim.schedule_wrap(function()
     if jobs[1] ~= fzf then return end   -- a newer search has started
     if count <= rank_results then
-      fzf:write(sort_rows(table.concat(output)))
+      fzf:write(prepare(sort_rows(table.concat(output))))
       fzf:write(nil)
       return
     end
     -- Too many rows to sort here: start again and let rg sort. That uses one thread.
+    local rest = ""   -- the start of a line that is not complete yet
     jobs[2] = run("path", function(data)
-      if not fzf:is_closing() then fzf:write(data) end   -- no data means the end
+      if fzf:is_closing() then return end
+      if not data then   -- the end
+        if rest ~= "" then fzf:write(prepare(rest)) end
+        return fzf:write(nil)
+      end
+      local lines, tail = (rest .. data):match("^(.*\n)([^\n]*)$")
+      if not lines then
+        rest = rest .. data
+        return
+      end
+      rest = tail
+      fzf:write(prepare(lines))
     end)
   end))
   return rg
@@ -361,22 +412,29 @@ local function search()
     return show({}, "rg or fzf is missing. Run setup-nvim.ps1 (Windows) or setup-nvim.sh (Linux), then restart")
   end
 
-  local ignore_case = mode == 3 or mode == 1 and not phrase:find("%u")
+  local ignore_case = mode == 3 or mode == 1 and phrase == vim.fn.tolower(phrase)
   if scope.folder and not dir then return show({}, "No " .. scope.name .. " found") end
+
+  -- Only a phrase with look-alike letters needs folded rows
+  local folding = phrase:gsub(arabic, class) ~= phrase
+  local originals = {}
+  local function prepare(rows)
+    return folding and fold_rows(rows, originals) or rows
+  end
 
   vim.defer_fn(function()
     if id ~= search_id then return end
-    local fzf = start_fzf(phrase, ignore_case, function(rows, message)
+    local fzf = start_fzf(fold(phrase), ignore_case, function(rows, message)
       if id ~= search_id then return end
       stop_jobs()
-      show(rank(rows, phrase, ignore_case), message or "Nothing found", dir)
+      show(rank(rows, phrase, ignore_case, originals), message or "Nothing found", dir)
     end)
     jobs = { fzf }
     if dir then
-      jobs[2] = start_rg(dir, phrase, ignore_case, fzf)
+      jobs[2] = start_rg(dir, phrase, ignore_case, fzf, prepare)
     else
       buffer_rows[selected] = buffer_rows[selected] or read_buffers(scope.buffers())
-      fzf:write(buffer_rows[selected])
+      fzf:write(prepare(buffer_rows[selected]))
       fzf:write(nil)
     end
   end, delay)
