@@ -13,6 +13,15 @@ map("n", "-", "<cmd>Oil<cr>")                     -- file explorer: the current 
 map("n", "<leader>s", "<cmd>Search<cr>")          -- search window
 map("n", "<leader>e", vim.diagnostic.open_float)  -- full error message
 
+-- Ctrl-\ Ctrl-e: list of errors and warnings in all files; Enter jumps to one
+map("n", "<C-\\><C-e>", function()
+  vim.diagnostic.setqflist({ severity = { min = vim.diagnostic.severity.WARN } })
+end)
+
+-- Neovim maps K to hover info when a language server starts, but only if K has no map.
+-- This one keeps Vim's own K. Hover info is on Ctrl-k Ctrl-i.
+map("n", "K", "K")
+
 -- Space t opens a terminal; Esc Esc leaves typing mode in it
 map("n", "<leader>t", "<cmd>botright 12split | terminal<cr>")
 map("t", "<Esc><Esc>", [[<C-\><C-n>]])
@@ -48,7 +57,10 @@ map("i", "<Esc>", function() return vim.fn.pumvisible() == 1 and "<C-e>" or "<Es
 
 -- ==================== After a language server starts (init.lua) ====================
 function M.lsp(buf)
-  map("n", "gd", vim.lsp.buf.definition, { buffer = buf })   -- go to definition
+  local opts = { buffer = buf }
+  map("n", "gd", vim.lsp.buf.definition, opts)       -- go to definition
+  map("n", "<F12>", vim.lsp.buf.definition, opts)    -- go to definition
+  map("n", "<C-k><C-i>", vim.lsp.buf.hover, opts)    -- hover info
 end
 
 -- ==================== In the projects list (lua/my_projects.lua) ====================
