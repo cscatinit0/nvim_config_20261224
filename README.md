@@ -60,10 +60,7 @@ powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 
 It installs what is still missing (ripgrep, fzf, the .NET 10 SDK, the C# and Lua language servers), downloads the plugins and trusts the local HTTPS certificate. Click **Yes** when Windows asks. It is safe to run again.
 
-Optional switches:
-
-- `-Demo` creates and builds a sample Blazor project in your home folder.
-- `-Treesitter` adds richer syntax colors. It needs a C++ compiler (several GB) and adds lines to the end of `init.lua`.
+The optional `-Treesitter` switch adds richer syntax colors. It needs a C++ compiler (several GB) and adds lines to the end of `init.lua`.
 
 ### 6. Set up the WezTerm keys
 
@@ -133,7 +130,7 @@ git clone https://github.com/cscatinit0/nvim_config_20261224.git ~/.config/nvim
 sh ~/.config/nvim/setup-nvim.sh
 ```
 
-It installs Neovim 0.12 or newer and everything else the config needs, then downloads the plugins. It works with apt, dnf, pacman, zypper, apk and Homebrew, and asks for your password when it installs packages. The optional switches are `--demo` and `--treesitter`.
+It installs Neovim 0.12 or newer and everything else the config needs, then downloads the plugins. It works with apt, dnf, pacman, zypper, apk and Homebrew, and asks for your password when it installs packages. The optional switch is `--treesitter`.
 
 To install Neovim yourself instead, follow the [Neovim install guide](https://github.com/neovim/neovim/blob/master/INSTALL.md) before you run the script.
 
@@ -142,6 +139,22 @@ Open a new terminal when the script ends.
 ### 5. Set up the WezTerm keys
 
 This step is required. See [WezTerm keys](#wezterm-keys) below.
+
+## Sample project (optional)
+
+These scripts create and build a sample Blazor project in `BlazorDemo` in your home folder. Run one after the setup script.
+
+Windows, in the config folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts-ps\create-blazor-sample.ps1
+```
+
+Linux:
+
+```sh
+sh ~/.config/nvim/scripts-sh/create-blazor-sample.sh
+```
 
 ## WezTerm keys
 

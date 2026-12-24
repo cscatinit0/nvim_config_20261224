@@ -6,8 +6,7 @@
 # Run as your normal user. It asks for your password when it installs packages:
 #   sh ~/.config/nvim/setup-nvim.sh
 #
-# Optional switches:
-#   --demo        also create and build a sample Blazor project in your home folder
+# Optional switch:
 #   --treesitter  also install richer syntax colours (needs a C compiler)
 #
 # This script installs the tools only. The config files (init.lua, lua, colors) come
@@ -22,13 +21,11 @@
 # Stop at the first error, and at names that are not set.
 set -eu
 
-demo=no
 treesitter=no
 for arg in "$@"; do
     case $arg in
-        --demo) demo=yes ;;
         --treesitter) treesitter=yes ;;
-        *) echo "Unknown switch: $arg (use --demo or --treesitter)" >&2; exit 1 ;;
+        *) echo "Unknown switch: $arg (use --treesitter)" >&2; exit 1 ;;
     esac
 done
 
@@ -300,20 +297,6 @@ fi
 # -----------------------------------------------------------------------------
 step 'Step 9: Local HTTPS certificate'
 dotnet dev-certs https --trust || warn 'Certificate not fully trusted. Your browser may show a warning for https://localhost.'
-
-
-# -----------------------------------------------------------------------------
-# Step 10 (only with --demo): Create and build a sample Blazor project
-# For Razor Pages, use "dotnet new webapp" instead of "dotnet new blazor".
-# -----------------------------------------------------------------------------
-if [ "$demo" = yes ]; then
-    step 'Step 10: Sample Blazor project'
-    if [ -e "$HOME/BlazorDemo" ]; then echo "$HOME/BlazorDemo already exists, skipping."
-    else
-        dotnet new blazor -f net10.0 -o "$HOME/BlazorDemo"
-        dotnet build "$HOME/BlazorDemo"
-    fi
-fi
 
 
 # -----------------------------------------------------------------------------

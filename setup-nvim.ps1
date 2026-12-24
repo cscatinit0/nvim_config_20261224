@@ -5,8 +5,7 @@
 # Run from a normal (not administrator) PowerShell window:
 #   powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 #
-# Optional switches:
-#   -Demo        also create and build a sample Blazor project in your home folder
+# Optional switch:
 #   -Treesitter  also install richer syntax colours (needs a C++ compiler, several GB)
 #
 # This script installs the tools only. The config files (init.lua, lua, colors) come
@@ -16,7 +15,6 @@
 # =============================================================================
 
 param(
-    [switch]$Demo,
     [switch]$Treesitter
 )
 
@@ -232,24 +230,6 @@ if ($Treesitter) {
 Write-Step 'Step 9: Local HTTPS certificate'
 dotnet dev-certs https --trust
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Certificate not trusted. You can run this step again later.' }
-
-
-# -----------------------------------------------------------------------------
-# Step 10 (only with -Demo): Create and build a sample Blazor project
-# "-f net10.0" selects .NET 10 even if a newer SDK is installed.
-# For Razor Pages, use "dotnet new webapp" instead of "dotnet new blazor".
-# -----------------------------------------------------------------------------
-if ($Demo) {
-    Write-Step 'Step 10: Sample Blazor project'
-    $demoDir = Join-Path $HOME 'BlazorDemo'
-    if (Test-Path $demoDir) { Write-Host "$demoDir already exists, skipping." }
-    else {
-        dotnet new blazor -f net10.0 -o $demoDir
-        Assert-Success 'Creating the sample project'
-        dotnet build $demoDir
-        Assert-Success 'Building the sample project'
-    }
-}
 
 
 # -----------------------------------------------------------------------------

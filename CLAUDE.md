@@ -28,6 +28,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Color of `if`, `return` and their brackets | `colors/quiet_custom.vim`, only the `lua << LUA` block |
 | Setup guide for people (install steps, WezTerm keys) | `README.md` |
 | Install or update a tool | `setup-nvim.ps1`, `setup-nvim.sh`, and "External tools" below |
+| Sample Blazor project | `scripts-ps/create-blazor-sample.ps1`, `scripts-sh/create-blazor-sample.sh` |
 | Add a module | `init.lua` (the `require` lines at the end), and one short module such as `lua/reload.lua` as a pattern |
 
 Skip unless the task is about them: `colors/quiet_custom.vim` and `lua/module_search.lua` (the largest files), both setup scripts, and `nvim-pack-lock.json`.
@@ -83,7 +84,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **oil.nvim**: don't lazy-load it; its docs advise against that.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
 - **Treesitter** is opt-in, through `-Treesitter` / `--treesitter` in the setup scripts. Don't add it to the default config.
-- **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` must stay plain `sh` (Alpine has no bash) with LF line endings.
+- **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.
 - **`colors/quiet_custom.vim`**: change colors in the palette, not in the highlight groups, and update both the hex and the 256-color value. The `lua << LUA` scanner reads the whole buffer again after each change, so keep it fast.
