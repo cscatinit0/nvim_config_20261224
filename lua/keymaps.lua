@@ -13,10 +13,18 @@ map("n", "-", "<cmd>Oil<cr>")                     -- file explorer: the current 
 map("n", "<leader>s", "<cmd>Search<cr>")          -- search window
 map("n", "<leader>e", vim.diagnostic.open_float)  -- full error message
 
--- Ctrl-\ Ctrl-e: list of errors and warnings in all files; Enter jumps to one
-map("n", "<C-\\><C-e>", function()
-  vim.diagnostic.setqflist({ severity = { min = vim.diagnostic.severity.WARN } })
-end)
+-- Ctrl-\ Ctrl-e: list of errors, warnings, info and notes in all files (lua/error_list.lua)
+map("n", "<C-\\><C-e>", function() require("error_list")() end)
+-- Enter in this list shows the error in the code window, and the cursor stays in the list.
+-- Other lists, such as references, keep the normal Enter.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "qf",
+  callback = function(ev)
+    map("n", "<CR>", function()
+      return vim.w.quickfix_title == "Diagnostics" and "<CR><C-w>p" or "<CR>"
+    end, { buffer = ev.buf, expr = true })
+  end,
+})
 
 -- Ctrl-[ Ctrl-s: show the current file in the file explorer. WezTerm sends û for Ctrl-[
 map("n", "û<C-s>", "<cmd>Oil<cr>")

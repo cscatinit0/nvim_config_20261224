@@ -22,7 +22,11 @@ let s:dark.menu_sbar    = ['#585858', 240]  " popup menu scrollbar track
 let s:dark.title_bg     = ['#4c4c4c', 237]  " title bar
 let s:dark.title_nc_bg  = ['#3c3c3c', 236]  " title bar, inactive
 let s:dark.search       = ['#00afff',  39]  " search matches
-let s:dark.cur_search   = ['#ff5fff', 207]  " match under cursor, quickfix line
+let s:dark.cur_search   = ['#ff5fff', 207]  " match under cursor
+let s:dark.list_line    = ['#803080',  90]  " selected line in the error list (quickfix)
+let s:dark.warning      = ['#ffaf00', 214]  " "warning" in the error list
+let s:dark.info         = ['#00afff',  39]  " "info" in the error list
+let s:dark.note         = ['#5faf87',  72]  " "note" (hint) in the error list
 let s:dark.select       = ['#ffaf00', 214]  " visual selection, incremental search
 let s:dark.match_paren  = ['#ff00af', 199]  " matching bracket
 let s:dark.todo         = ['#00ffaf',  49]  " TODO / FIXME
@@ -53,7 +57,11 @@ let s:light.menu_sbar    = ['#e4e4e4', 254]  " popup menu scrollbar track
 let s:light.title_bg     = ['#ececec', 255]  " title bar
 let s:light.title_nc_bg  = ['#e7e7e7', 255]  " title bar, inactive
 let s:light.search       = ['#00afff',  39]  " search matches
-let s:light.cur_search   = ['#ff5fff', 207]  " match under cursor, quickfix line
+let s:light.cur_search   = ['#ff5fff', 207]  " match under cursor
+let s:light.list_line    = ['#d787d7', 176]  " selected line in the error list (quickfix)
+let s:light.warning      = ['#ffaf00', 214]  " "warning" in the error list
+let s:light.info         = ['#5fafff',  75]  " "info" in the error list
+let s:light.note         = ['#5faf87',  72]  " "note" (hint) in the error list
 let s:light.select       = ['#ffaf00', 214]  " visual selection, incremental search
 let s:light.match_paren  = ['#ff00af', 199]  " matching bracket
 let s:light.todo         = ['#00ffaf',  49]  " TODO / FIXME
@@ -414,7 +422,11 @@ if &background == 'dark'
   call s:Hi('PmenuThumb', s:c.fg, s:c.fg, 'NONE')
   call s:Hi('PreProc', s:c.fg, 'NONE', 'NONE')
   call s:Hi('Question', s:c.fg, 'NONE', 'NONE')
-  call s:Hi('QuickFixLine', s:c.cur_search, s:c.bg, 'reverse')
+  call s:Hi('QuickFixLine', s:c.fg, s:c.list_line, 'NONE')
+  call s:Hi('qfError', s:c.bg, s:c.error, 'bold')
+  call s:Hi('qfWarning', s:c.bg, s:c.warning, 'bold')
+  call s:Hi('qfInfo', s:c.bg, s:c.info, 'bold')
+  call s:Hi('qfNote', s:c.bg, s:c.note, 'bold')
   call s:Hi('Search', s:c.search, s:c.bg, 'reverse')
   call s:Hi('SignColumn', s:c.fg, 'NONE', 'NONE')
   call s:Hi('Special', s:c.fg, 'NONE', 'NONE')
@@ -656,7 +668,11 @@ if &background == 'light'
   call s:Hi('PmenuThumb', s:c.fg, s:c.fg, 'NONE')
   call s:Hi('PreProc', s:c.fg, 'NONE', 'NONE')
   call s:Hi('Question', s:c.fg, 'NONE', 'NONE')
-  call s:Hi('QuickFixLine', s:c.cur_search, s:c.fg, 'reverse')
+  call s:Hi('QuickFixLine', s:c.fg, s:c.list_line, 'NONE')
+  call s:Hi('qfError', s:c.fg, s:c.error, 'bold')
+  call s:Hi('qfWarning', s:c.fg, s:c.warning, 'bold')
+  call s:Hi('qfInfo', s:c.fg, s:c.info, 'bold')
+  call s:Hi('qfNote', s:c.fg, s:c.note, 'bold')
   call s:Hi('Search', s:c.search, s:c.fg, 'reverse')
   call s:Hi('SignColumn', s:c.fg, 'NONE', 'NONE')
   call s:Hi('Special', s:c.fg, 'NONE', 'NONE')

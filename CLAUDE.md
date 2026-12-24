@@ -13,6 +13,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Editor options, file explorer (oil), diagnostics | `init.lua` |
 | Completion while typing (every language server) | `init.lua`, the `LspAttach` part |
 | Commenting | `lua/comment.lua` |
+| Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
 | Lua language server | `lua/lua_lsp.lua` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 73 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
