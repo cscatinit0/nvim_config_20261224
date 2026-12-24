@@ -65,6 +65,11 @@ powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1    # install tools; Li
 
 Inside Neovim: `:ReloadNeovim` loads config changes, `:lua vim.pack.update()` updates plugins, `:checkhealth vim.lsp` shows active language servers. There are no automated tests.
 
+## Commits
+
+- Make one commit per group of related changes.
+- Before a push, show the user the commit messages, and wait until they edit or confirm them.
+
 ## Rules that the code does not show
 
 How each module works is in the comments of its file. Keep new notes there, not here.
