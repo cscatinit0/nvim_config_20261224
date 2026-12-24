@@ -1,5 +1,6 @@
 -- Lua language server: completion, errors and go-to-definition in .lua files.
 -- In this Neovim config it also knows Neovim's own functions (vim.api, vim.lsp ...).
+-- The format style of this config is in .editorconfig.
 -- Needs lua-language-server:  winget install LuaLS.lua-language-server
 -- Loaded by require("lua_lsp") in init.lua.
 
@@ -16,7 +17,6 @@ vim.lsp.config("lua_ls", {
       config.settings.Lua = {
         runtime = { version = "LuaJIT", path = { "lua/?.lua", "lua/?/init.lua" } },
         workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false },
-        format = { enable = false },   -- the formatter would undo columns made with :Tabularize
       }
     end
   end,

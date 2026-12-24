@@ -16,6 +16,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
 | Lua language server | `lua/lua_lsp.lua` |
+| Format style of the Lua files here | `.editorconfig` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 73 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
 | Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
@@ -77,7 +78,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 
 - **`init.lua`**: `require("keymaps")` comes right after the options. Keep the theme and the other `require` lines last, so an error in them can't stop the options and keys above.
 - **`lua/keymaps.lua`** holds all custom keys. Keys that need a buffer or an event go in a function there, and the module calls it.
-- **Formatting** is off for Lua files of this config on purpose (`lua/lua_lsp.lua`), because it breaks columns made with `:Tabularize`.
+- **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
 - **oil.nvim**: don't lazy-load it; its docs advise against that.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
 - **Treesitter** is opt-in, through `-Treesitter` / `--treesitter` in the setup scripts. Don't add it to the default config.
