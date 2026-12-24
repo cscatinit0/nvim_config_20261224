@@ -1,5 +1,6 @@
 -- Editor options
 vim.o.number      = true                    -- show line numbers
+vim.o.cursorline  = true                    -- highlight the line the cursor is on
 vim.o.signcolumn  = "yes:4"                 -- space for error markers: 4 signs, 8 characters wide
 vim.o.virtualedit = "all"                   -- the cursor can go past the end of a line
 vim.o.expandtab   = true                    -- insert spaces instead of tabs
