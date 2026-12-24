@@ -18,6 +18,9 @@ map("n", "<C-\\><C-e>", function()
   vim.diagnostic.setqflist({ severity = { min = vim.diagnostic.severity.WARN } })
 end)
 
+-- Ctrl-[ Ctrl-s: show the current file in the file explorer. WezTerm sends û for Ctrl-[
+map("n", "û<C-s>", "<cmd>Oil<cr>")
+
 -- Neovim maps K to hover info when a language server starts, but only if K has no map.
 -- This one keeps Vim's own K. Hover info is on Ctrl-k Ctrl-i.
 map("n", "K", "K")
