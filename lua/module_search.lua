@@ -31,6 +31,9 @@
 --   name\C           match case for this search
 -- Arabic and Persian: letters that look alike find each other, such as ك and ک.
 --
+-- File names: scope 5 finds files and folders by name, not by their text.
+--   Enter opens a folder in oil. Empty folders are not found.
+--
 -- The keys are in lua/keymaps.lua. Needs ripgrep and fzf. The setup script installs both.
 -- ============================================================
 
@@ -53,11 +56,14 @@ local name_part = 0.4       -- file names get at most this part of the width
 local delay = 50            -- ms to wait after typing before searching
 
 -- To add a scope, add a line. "buffers" returns buffers, "folder" returns a folder.
+-- "names = true" searches the names of files and folders, not their text.
 local scopes = {
   { name = "current buffer",    buffers = function() return { context.buf } end },
   { name = "opened buffer",     buffers = opened_buffers },
   { name = "current directory", folder = function() return context.dir end },
   { name = "project",           folder = function() return require("my_projects").find_root(context.dir) end },
+  { name = "file names",        names = true,
+    folder = function() return require("my_projects").find_root(context.dir) or context.dir end },
 }
 
 -- Arabic and Persian letters and digits that look alike: each group matches as one letter
@@ -75,7 +81,7 @@ local searching = false -- true until the results of the last search are shown
 local place = ""        -- full path of the searched file or folder
 local items = {}        -- the results on screen: { buf or path, line, col }
 local result_line = 1   -- the picked result, kept while hidden
-local buffer_rows = {}  -- text of the buffers for each scope, read once per opening
+local saved_rows = {}   -- rows of the buffer and name scopes, read once per opening
 local search_id = 0     -- goes up with every search, so old ones can be ignored
 local jobs = {}         -- the running rg and fzf processes
 
@@ -208,13 +214,22 @@ local function show(results, message, dir)
   local names, lines, marks = {}, {}, {}
   local name_width, line_width = 0, 0
   local max_width = math.floor(vim.api.nvim_win_get_width(wins.results) * name_part)
+  local by_name = scopes[selected].names
 
   -- Collect the file names first, to know how wide the columns must be
   for i, result in ipairs(results) do
     local name = ""
     local first = result.matches[1]
     local item = { line = result.line, col = first and first[1] or 1 }
-    if dir then
+    if by_name then
+      -- Show the whole path, and move the highlights to the name at its end
+      item = { path = dir .. "/" .. result.source }
+      local before = #result.source - #result.text
+      result.text = result.source
+      for _, match in ipairs(result.matches) do
+        match[1], match[2] = match[1] + before, match[2] + before
+      end
+    elseif dir then
       name = result.source:gsub("^%./", "")
       item.path = dir .. "/" .. name
     else
@@ -230,7 +245,7 @@ local function show(results, message, dir)
 
   for i, result in ipairs(results) do
     local number = tostring(result.line)
-    local prefix = (" "):rep(line_width - #number) .. number .. "  "
+    local prefix = by_name and "" or (" "):rep(line_width - #number) .. number .. "  "
     if name_width > 0 then
       prefix = names[i] .. (" "):rep(name_width - vim.fn.strdisplaywidth(names[i])) .. "  " .. prefix
     end
@@ -369,6 +384,27 @@ local function start_rg(dir, phrase, ignore_case, fzf, prepare)
   return rg
 end
 
+-- Rows with the name of every file that rg lists, and of the folders they are in
+local function name_rows(text)
+  local rows, seen = {}, {}
+  for path in text:gmatch("[^\r\n]+") do
+    path = path:gsub("^%./", "")
+    while path and not seen[path] do
+      seen[path] = true
+      table.insert(rows, path .. "\t1\t" .. path:match("[^/]+/?$"))
+      path = path:match("^(.*/)[^/]+/?$")   -- the folder; nil at the top
+    end
+  end
+  table.sort(rows)   -- the same order every time, also for equal results
+  return table.concat(rows, "\n")
+end
+
+local function list_names(dir, done)
+  return vim.system({ "rg", "--files", "--no-config", "--no-messages", "--hidden", "--glob=!.git",
+    "--no-require-git", "--path-separator=/", "." }, { cwd = dir, stderr = false },
+    vim.schedule_wrap(function(result) done(name_rows(result.stdout or "")) end))
+end
+
 local function stop_jobs()
   for _, job in ipairs(jobs) do
     if not job:is_closing() then job:kill("sigterm") end
@@ -429,12 +465,20 @@ local function search()
       show(rank(rows, phrase, ignore_case, originals), message or "Nothing found", dir)
     end)
     jobs = { fzf }
-    if dir then
+    local function send(rows)
+      if jobs[1] ~= fzf then return end   -- a newer search has started
+      saved_rows[selected] = rows
+      fzf:write(prepare(rows))
+      fzf:write(nil)
+    end
+    if saved_rows[selected] then
+      send(saved_rows[selected])
+    elseif scope.names then
+      jobs[2] = list_names(dir, send)
+    elseif dir then
       jobs[2] = start_rg(dir, phrase, ignore_case, fzf, prepare)
     else
-      buffer_rows[selected] = buffer_rows[selected] or read_buffers(scope.buffers())
-      fzf:write(prepare(buffer_rows[selected]))
-      fzf:write(nil)
+      send(read_buffers(scope.buffers()))
     end
   end, delay)
 end
@@ -465,7 +509,7 @@ local function hide()
   wins = nil
   search_id = search_id + 1   -- ignore a search that is still running
   stop_jobs()
-  buffer_rows = {}
+  saved_rows = {}
   local win = vim.api.nvim_get_current_win()
   if (win == old.input or win == old.results) and vim.api.nvim_win_is_valid(context.win) then
     vim.api.nvim_set_current_win(context.win)
@@ -501,6 +545,10 @@ end
 local function open_result()
   local item = items[vim.api.nvim_win_get_cursor(wins.results)[1]]
   if not item then return end
+  if item.path and vim.fn.isdirectory(item.path) == 1 then
+    hide()
+    return require("oil").open(item.path)
+  end
   local buf = item.buf
   if not (buf and vim.api.nvim_buf_is_valid(buf)) then
     if item.path == "" then return vim.notify("This buffer is closed") end
@@ -510,7 +558,7 @@ local function open_result()
   hide()
   vim.cmd("normal! m'")   -- Ctrl-o goes back to this place
   vim.api.nvim_win_set_buf(0, buf)
-  vim.fn.cursor(item.line, item.col)
+  if item.line then vim.fn.cursor(item.line, item.col) end
   vim.cmd("normal! zvzz")
 end
 

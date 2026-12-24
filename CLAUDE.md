@@ -15,7 +15,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Commenting | `lua/comment.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
 | Lua language server | `lua/lua_lsp.lua` |
-| Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 66 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
+| Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 73 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
 | Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
