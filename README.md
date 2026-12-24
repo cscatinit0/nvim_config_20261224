@@ -1,4 +1,6 @@
-# Neovim config for C#, Razor and Blazor
+# Neovim config 2026-12-24
+
+For C#, Razor and Blazor.
 
 A minimal and fast Neovim setup for .NET 10 and for Lua. It runs on Windows and Linux.
 
