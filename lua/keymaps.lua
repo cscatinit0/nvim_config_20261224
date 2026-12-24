@@ -33,10 +33,22 @@ map({ "n", "x" }, "<C-k><C-d>", function()
   vim.lsp.buf.format()
 end)
 
+-- WezTerm sends þ for Ctrl-Space and ý for Ctrl-.
+for _, key in ipairs({ "<C-Space>", "þ" }) do
+  map("i", key, function() vim.lsp.completion.get() end)   -- open the suggestion list
+end
+for _, key in ipairs({ "<C-.>", "ý" }) do
+  map({ "n", "x", "i" }, key, function() vim.lsp.buf.code_action() end)
+end
+
+-- Suggestion list open: Enter accepts the selected item, or only closes the list.
+-- Esc closes it and keeps what you typed. List closed: both keys work as usual.
+map("i", "<CR>", function() return vim.fn.pumvisible() == 1 and "<C-y>" or "<CR>" end, { expr = true })
+map("i", "<Esc>", function() return vim.fn.pumvisible() == 1 and "<C-e>" or "<Esc>" end, { expr = true })
+
 -- ==================== After a language server starts (init.lua) ====================
 function M.lsp(buf)
   map("n", "gd", vim.lsp.buf.definition, { buffer = buf })   -- go to definition
-  map("i", "<C-Space>", vim.lsp.completion.get, { buffer = buf })   -- open the suggestion list
 end
 
 -- ==================== In the projects list (lua/my_projects.lua) ====================
