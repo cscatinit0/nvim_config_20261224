@@ -9,7 +9,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 
 | Task | Read |
 | --- | --- |
-| Add or change any key | `lua/keymaps.lua` |
+| Add or change any key | `lua/keymaps.lua`; a main key or a WezTerm stand-in key also in `README.md` |
 | Editor options, file explorer (oil), diagnostics | `init.lua` |
 | Completion while typing (every language server) | `init.lua`, the `LspAttach` part |
 | Commenting | `lua/comment.lua` |
@@ -26,6 +26,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Restart (`:ReloadNeovim`) | `lua/reload.lua` |
 | Change a theme color | `colors/quiet_custom.vim`, only the palette in the first 80 lines |
 | Color of `if`, `return` and their brackets | `colors/quiet_custom.vim`, only the `lua << LUA` block |
+| Setup guide for people (install steps, WezTerm keys) | `README.md` |
 | Install or update a tool | `setup-nvim.ps1`, `setup-nvim.sh`, and "External tools" below |
 | Add a module | `init.lua` (the `require` lines at the end), and one short module such as `lua/reload.lua` as a pattern |
 
@@ -47,7 +48,7 @@ When you add, rename or remove a file, update this map.
 When a change adds, removes or replaces a tool, or needs a newer version, update all of these together:
 
 1. `setup-nvim.ps1` and `setup-nvim.sh` (every package manager, and the official download where a package is missing or too old).
-2. The table above, and the "Needs ..." comment at the top of the Lua module.
+2. The table above, `README.md`, and the "Needs ..." comment at the top of the Lua module.
 
 Before removing a tool, check that no other module uses it (`roslyn-language-server` is not in the result, because `roslyn.nvim` starts it):
 
