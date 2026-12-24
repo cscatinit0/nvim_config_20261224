@@ -1,6 +1,7 @@
 -- Editor options
 vim.o.number      = true                    -- show line numbers
-vim.o.signcolumn  = "yes"                   -- keep space for error markers
+vim.o.signcolumn  = "yes:4"                 -- space for error markers: 4 signs, 8 characters wide
+vim.o.virtualedit = "all"                   -- the cursor can go past the end of a line
 vim.o.expandtab   = true                    -- insert spaces instead of tabs
 vim.o.shiftwidth  = 4                       -- indent by 4 spaces
 vim.o.tabstop     = 4                       -- show a tab as 4 spaces
