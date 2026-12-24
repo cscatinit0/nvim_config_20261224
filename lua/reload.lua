@@ -10,6 +10,13 @@ vim.api.nvim_create_user_command("ReloadNeovim", function()
     end
   end
 
+  -- A session can't restore lists such as the error list: they come back as empty windows
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].buftype == "quickfix" then
+      pcall(vim.api.nvim_win_close, win, true)   -- pcall: it may be the last window
+    end
+  end
+
   -- Save the open files and splits
   vim.fn.mkdir(vim.fs.dirname(session), "p")
   vim.cmd("mksession! " .. vim.fn.fnameescape(session))
