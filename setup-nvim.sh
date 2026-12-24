@@ -6,9 +6,6 @@
 # Run as your normal user. It asks for your password when it installs packages:
 #   sh ~/.config/nvim/setup-nvim.sh
 #
-# Optional switch:
-#   --treesitter  also install richer syntax colours (needs a C compiler)
-#
 # This script installs the tools only. The config files (init.lua, lua, colors) come
 # from your Git repository, cloned into ~/.config/nvim.
 #
@@ -21,13 +18,7 @@
 # Stop at the first error, and at names that are not set.
 set -eu
 
-treesitter=no
-for arg in "$@"; do
-    case $arg in
-        --treesitter) treesitter=yes ;;
-        *) echo "Unknown switch: $arg (use --treesitter)" >&2; exit 1 ;;
-    esac
-done
+[ $# -eq 0 ] || { echo 'This script takes no switches. Extra steps are in the scripts-sh folder.' >&2; exit 1; }
 
 
 # -----------------------------------------------------------------------------
@@ -219,39 +210,9 @@ fi
 
 
 # -----------------------------------------------------------------------------
-# Step 6 (only with --treesitter): Install the tools that build syntax parsers
-# Parsers are compiled on your machine, so this needs a C compiler and the
-# tree-sitter command-line tool, version 0.26.1 or newer.
+# Step 6: Check the Neovim config
 # -----------------------------------------------------------------------------
-tree_sitter_ok() {
-    has tree-sitter && is_at_least "$(tree-sitter --version | cut -d ' ' -f 2)" 0.26.1
-}
-if [ "$treesitter" = yes ]; then
-    step 'Step 6: C compiler and tree-sitter'
-    if has cc; then echo 'C compiler already installed.'
-    else
-        case $manager in
-            apt-get) install_packages build-essential ;;
-            apk)     install_packages build-base ;;
-            *)       install_packages gcc ;;
-        esac
-    fi
-    tree_sitter_ok || try_packages tree-sitter-cli || true
-    if ! tree_sitter_ok; then
-        need_glibc 'tree-sitter 0.26.1'
-        echo 'Downloading the official tree-sitter release.'
-        curl -fL -o "$temp/tree-sitter.gz" "https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-$short_arch.gz"
-        gzip -dc "$temp/tree-sitter.gz" > "$bin/tree-sitter"
-        chmod +x "$bin/tree-sitter"
-        hash -r
-    fi
-fi
-
-
-# -----------------------------------------------------------------------------
-# Step 7: Check the Neovim config
-# -----------------------------------------------------------------------------
-step 'Step 7: Neovim config'
+step 'Step 6: Neovim config'
 config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 [ -f "$config/init.lua" ] || fail "No config found. Clone your config repository into $config, then run this again."
 echo "Found $config/init.lua"
@@ -260,42 +221,22 @@ echo "Found $config/init.lua"
 # the server also knows Neovim's own functions (see lua/lua_lsp.lua).
 [ -e "$config/.git" ] || git init --quiet "$config"
 
-# Extra config, added only with --treesitter, and only once.
-if [ "$treesitter" = yes ] && ! grep -q nvim-treesitter "$config/init.lua"; then
-    cat >> "$config/init.lua" <<'LUA'
-
--- Richer syntax colours
-vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" }, { confirm = false })
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "cs", "razor", "html", "css", "javascript" },
-  callback = function() pcall(vim.treesitter.start) end,
-})
-LUA
-    echo "Added syntax colours to $config/init.lua"
-fi
-
-
 # -----------------------------------------------------------------------------
-# Step 8: Download the plugins
+# Step 7: Download the plugins
 # Starts Neovim without a window. It reads the config, downloads the plugins,
 # then quits.
 # -----------------------------------------------------------------------------
-step 'Step 8: Neovim plugins'
+step 'Step 7: Neovim plugins'
 nvim --headless '+qa'
 echo
-if [ "$treesitter" = yes ]; then
-    # Compile the parsers and wait up to 10 minutes for them
-    nvim --headless "+lua require('nvim-treesitter').install({'c_sharp','razor','html','css','javascript'}):wait(600000)" '+qa'
-    echo
-fi
 
 
 # -----------------------------------------------------------------------------
-# Step 9: Trust the local HTTPS certificate
+# Step 8: Trust the local HTTPS certificate
 # Lets your browser open https://localhost without a warning. Not every system
 # supports this, so the script continues either way.
 # -----------------------------------------------------------------------------
-step 'Step 9: Local HTTPS certificate'
+step 'Step 8: Local HTTPS certificate'
 dotnet dev-certs https --trust || warn 'Certificate not fully trusted. Your browser may show a warning for https://localhost.'
 
 

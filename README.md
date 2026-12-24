@@ -60,8 +60,6 @@ powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 
 It installs what is still missing (ripgrep, fzf, the .NET 10 SDK, the C# and Lua language servers), downloads the plugins and trusts the local HTTPS certificate. Click **Yes** when Windows asks. It is safe to run again.
 
-The optional `-Treesitter` switch adds richer syntax colors. It needs a C++ compiler (several GB) and adds lines to the end of `init.lua`.
-
 ### 6. Set up the WezTerm keys
 
 This step is required. See [WezTerm keys](#wezterm-keys) below.
@@ -130,7 +128,7 @@ git clone https://github.com/cscatinit0/nvim_config_20261224.git ~/.config/nvim
 sh ~/.config/nvim/setup-nvim.sh
 ```
 
-It installs Neovim 0.12 or newer and everything else the config needs, then downloads the plugins. It works with apt, dnf, pacman, zypper, apk and Homebrew, and asks for your password when it installs packages. The optional switch is `--treesitter`.
+It installs Neovim 0.12 or newer and everything else the config needs, then downloads the plugins. It works with apt, dnf, pacman, zypper, apk and Homebrew, and asks for your password when it installs packages.
 
 To install Neovim yourself instead, follow the [Neovim install guide](https://github.com/neovim/neovim/blob/master/INSTALL.md) before you run the script.
 
@@ -155,6 +153,26 @@ Linux:
 ```sh
 sh ~/.config/nvim/scripts-sh/create-blazor-sample.sh
 ```
+
+## Treesitter highlighting (optional)
+
+Tree-sitter is a parser that reads your code as a tree of classes, methods, tags and so on. Neovim's default highlighting matches text patterns instead. With Tree-sitter, colors follow the real structure of the code, which helps most where languages are mixed, as in Razor and HTML files. How much looks different depends on the color theme.
+
+These scripts add the [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) plugin and compile parsers for C#, Razor, HTML, CSS and JavaScript. They need a C/C++ compiler (several GB on Windows) and the `tree-sitter` tool 0.26.1 or newer, and install them if they are missing. Run one after the setup script.
+
+Windows, in the config folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts-ps\add-treesitter-highlighting.ps1
+```
+
+Linux:
+
+```sh
+sh ~/.config/nvim/scripts-sh/add-treesitter-highlighting.sh
+```
+
+The script adds lines to the end of `init.lua`, so Git shows that file as changed. To undo it, delete those lines, restart Neovim and run `:lua vim.pack.del({ "nvim-treesitter" })`.
 
 ## WezTerm keys
 

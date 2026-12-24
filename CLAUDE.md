@@ -29,9 +29,10 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Setup guide for people (install steps, WezTerm keys) | `README.md` |
 | Install or update a tool | `setup-nvim.ps1`, `setup-nvim.sh`, and "External tools" below |
 | Sample Blazor project | `scripts-ps/create-blazor-sample.ps1`, `scripts-sh/create-blazor-sample.sh` |
+| Treesitter highlighting (optional) | `scripts-ps/add-treesitter-highlighting.ps1`, `scripts-sh/add-treesitter-highlighting.sh` |
 | Add a module | `init.lua` (the `require` lines at the end), and one short module such as `lua/reload.lua` as a pattern |
 
-Skip unless the task is about them: `colors/quiet_custom.vim` and `lua/module_search.lua` (the largest files), both setup scripts, and `nvim-pack-lock.json`.
+Skip unless the task is about them: `colors/quiet_custom.vim` and `lua/module_search.lua` (the largest files), both setup scripts, the scripts in `scripts-ps/` and `scripts-sh/`, and `nvim-pack-lock.json`.
 When you add, rename or remove a file, update this map.
 
 ## External tools
@@ -44,11 +45,11 @@ When you add, rename or remove a file, update this map.
 | .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
 | `lua-language-server` | `lua/lua_lsp.lua` |
 | `xclip` or `wl-copy` (Linux only) | `clipboard` option in `init.lua` |
-| C/C++ compiler, `tree-sitter` 0.26.1+ (optional) | the Treesitter switch of the setup scripts |
+| C/C++ compiler, `tree-sitter` 0.26.1+ (optional) | the `add-treesitter-highlighting` scripts |
 
 When a change adds, removes or replaces a tool, or needs a newer version, update all of these together:
 
-1. `setup-nvim.ps1` and `setup-nvim.sh` (every package manager, and the official download where a package is missing or too old).
+1. `setup-nvim.ps1` and `setup-nvim.sh`, or the script in `scripts-ps/` and `scripts-sh/` that installs the tool (every package manager, and the official download where a package is missing or too old).
 2. The table above, `README.md`, and the "Needs ..." comment at the top of the Lua module.
 
 Before removing a tool, check that no other module uses it (`roslyn-language-server` is not in the result, because `roslyn.nvim` starts it):
@@ -83,7 +84,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
 - **oil.nvim**: don't lazy-load it; its docs advise against that.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
-- **Treesitter** is opt-in, through `-Treesitter` / `--treesitter` in the setup scripts. Don't add it to the default config.
+- **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. Don't add it to the default config.
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.

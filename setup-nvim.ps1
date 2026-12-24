@@ -5,21 +5,16 @@
 # Run from a normal (not administrator) PowerShell window:
 #   powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 #
-# Optional switch:
-#   -Treesitter  also install richer syntax colours (needs a C++ compiler, several GB)
-#
 # This script installs the tools only. The config files (init.lua, lua, colors) come
 # from your Git repository, cloned into %LOCALAPPDATA%\nvim.
 #
 # Safe to run again: installed tools are skipped, and config files are not replaced.
 # =============================================================================
 
-param(
-    [switch]$Treesitter
-)
-
 # Stop at the first PowerShell error instead of continuing half-installed.
 $ErrorActionPreference = 'Stop'
+
+if ($args) { throw "This script takes no switches. Extra steps are in the scripts-ps folder." }
 
 
 # -----------------------------------------------------------------------------
@@ -137,42 +132,10 @@ else { Install-Package 'LuaLS.lua-language-server' }
 
 
 # -----------------------------------------------------------------------------
-# Step 6 (only with -Treesitter): Install the tools that build syntax parsers
-# Parsers are compiled on your machine, so this needs a C++ compiler and the
-# tree-sitter command-line tool, version 0.26.1 or newer.
-# -----------------------------------------------------------------------------
-if ($Treesitter) {
-    Write-Step 'Step 6: C++ compiler and tree-sitter'
-
-    # vswhere ships with Visual Studio and reports whether C++ tools exist.
-    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $hasCpp = (Test-Path $vswhere) -and
-        (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
-    if ($hasCpp) { Write-Host 'C++ compiler already installed.' }
-    else {
-        Install-Package 'Microsoft.VisualStudio.2022.BuildTools' @(
-            '--override',
-            '--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
-        )
-    }
-
-    if (Test-Command tree-sitter) { Write-Host 'tree-sitter already installed.' }
-    else { Install-Package 'tree-sitter.tree-sitter-cli' }
-
-    # "tree-sitter --version" looks like "tree-sitter 0.26.1".
-    $versionLine = tree-sitter --version | Select-Object -First 1
-    if ($versionLine -notmatch '(\d+\.\d+\.\d+)') { throw "Could not read the tree-sitter version: $versionLine" }
-    if ([version]$Matches[1] -lt [version]'0.26.1') {
-        throw "$versionLine is too old. Run: winget upgrade --id tree-sitter.tree-sitter-cli"
-    }
-}
-
-
-# -----------------------------------------------------------------------------
-# Step 7: Check the Neovim config
+# Step 6: Check the Neovim config
 # Neovim reads its config from %LOCALAPPDATA%\nvim.
 # -----------------------------------------------------------------------------
-Write-Step 'Step 7: Neovim config'
+Write-Step 'Step 6: Neovim config'
 $configDir = Join-Path $env:LOCALAPPDATA 'nvim'
 $configFile = Join-Path $configDir 'init.lua'
 if (-not (Test-Path $configFile)) {
@@ -188,46 +151,23 @@ else {
     Assert-Success 'Creating the Git project'
 }
 
-# Extra config, added only with -Treesitter, and only once.
-$treesitterConfig = @'
-
--- Richer syntax colours
-vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" }, { confirm = false })
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "cs", "razor", "html", "css", "javascript" },
-  callback = function() pcall(vim.treesitter.start) end,
-})
-'@
-if ($Treesitter -and -not (Select-String -Path $configFile -Pattern 'nvim-treesitter' -SimpleMatch -Quiet)) {
-    # AppendAllText writes UTF-8 without a byte-order mark.
-    [IO.File]::AppendAllText($configFile, "`n$treesitterConfig`n")
-    Write-Host "Added syntax colours to $configFile"
-}
-
-
 # -----------------------------------------------------------------------------
-# Step 8: Download the plugins
+# Step 7: Download the plugins
 # Starts Neovim without a window. It reads the config, downloads the plugins,
 # then quits.
 # -----------------------------------------------------------------------------
-Write-Step 'Step 8: Neovim plugins'
+Write-Step 'Step 7: Neovim plugins'
 nvim --headless '+qa'
 Assert-Success 'Installing Neovim plugins'
 
-# With -Treesitter, compile the parsers and wait up to 10 minutes for them.
-if ($Treesitter) {
-    nvim --headless "+lua require('nvim-treesitter').install({'c_sharp','razor','html','css','javascript'}):wait(600000)" '+qa'
-    Assert-Success 'Compiling syntax parsers'
-}
-
 
 # -----------------------------------------------------------------------------
-# Step 9: Trust the local HTTPS certificate
+# Step 8: Trust the local HTTPS certificate
 # Lets your browser open https://localhost without a warning. Windows shows a
 # confirmation box: click Yes. Declining only causes browser warnings, so the
 # script continues either way.
 # -----------------------------------------------------------------------------
-Write-Step 'Step 9: Local HTTPS certificate'
+Write-Step 'Step 8: Local HTTPS certificate'
 dotnet dev-certs https --trust
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Certificate not trusted. You can run this step again later.' }
 
