@@ -26,10 +26,16 @@ for _, key in ipairs({ "u", "<C-u>" }) do
   map({ "n", "x" }, "<C-k>" .. key, function() comment(false) end)
 end
 
+-- Ctrl-k Ctrl-d: format the file, or only the selection
+map({ "n", "x" }, "<C-k><C-d>", function()
+  -- Neovim formats the whole file for a Ctrl-v block, so select its lines instead
+  if vim.fn.mode() == "\22" then vim.cmd("normal! V") end
+  vim.lsp.buf.format()
+end)
+
 -- ==================== After a language server starts (init.lua) ====================
 function M.lsp(buf)
   map("n", "gd", vim.lsp.buf.definition, { buffer = buf })   -- go to definition
-  map("n", "<leader>f", vim.lsp.buf.format, { buffer = buf })   -- format the file
   map("i", "<C-Space>", vim.lsp.completion.get, { buffer = buf })   -- open the suggestion list
 end
 
