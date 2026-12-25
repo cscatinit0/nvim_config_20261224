@@ -30,6 +30,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Install or update a tool | `setup-nvim.ps1`, `setup-nvim.sh`, and "External tools" below |
 | Sample Blazor project | `scripts-ps/create-blazor-sample.ps1`, `scripts-sh/create-blazor-sample.sh` |
 | Treesitter highlighting (optional) | `scripts-ps/add-treesitter-highlighting.ps1`, `scripts-sh/add-treesitter-highlighting.sh` |
+| ECC for Claude Code (optional), in the ignored `.claude` folder | `scripts-ps/install-ecc.ps1`, `scripts-sh/install-ecc.sh`, `.gitignore` |
 | Add a module | `init.lua` (the `require` lines at the end), and one short module such as `lua/reload.lua` as a pattern |
 
 Skip unless the task is about them: `colors/quiet_custom.vim` and `lua/module_search.lua` (the largest files), both setup scripts, the scripts in `scripts-ps/` and `scripts-sh/`, and `nvim-pack-lock.json`.
@@ -46,6 +47,7 @@ When you add, rename or remove a file, update this map.
 | `lua-language-server` | `lua/lua_lsp.lua` |
 | `xclip` or `wl-copy` (Linux only) | `clipboard` option in `init.lua` |
 | C/C++ compiler, `tree-sitter` 0.26.1+ (optional) | the `add-treesitter-highlighting` scripts |
+| Node.js 18+ (optional) | the `install-ecc` scripts |
 
 When a change adds, removes or replaces a tool, or needs a newer version, update all of these together:
 

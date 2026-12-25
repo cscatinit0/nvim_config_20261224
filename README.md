@@ -176,6 +176,22 @@ sh ~/.config/nvim/scripts-sh/add-treesitter-highlighting.sh
 
 The script adds lines to the end of `init.lua`, so Git shows that file as changed. To undo it, delete those lines, restart Neovim and run `:lua vim.pack.del({ "nvim-treesitter" })`.
 
+## ECC for Claude Code (optional)
+
+[ECC](https://github.com/affaan-m/ECC) adds rules, skills, agents and hooks to Claude Code. These scripts install version 2.2.3 for this config only, in its `.claude` folder, which Git ignores. They need Node.js 18 or newer. The hooks run ECC's own scripts while Claude Code works.
+
+Windows, in the config folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts-ps\install-ecc.ps1
+```
+
+Linux:
+
+```sh
+sh ~/.config/nvim/scripts-sh/install-ecc.sh
+```
+
 ## WezTerm keys
 
 A terminal can't send `Ctrl+Space`, `Ctrl+.` and `Ctrl+[` as keys of their own. WezTerm sends a stand-in character for each, and the config maps that character.
