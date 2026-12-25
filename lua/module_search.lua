@@ -12,6 +12,7 @@
 --   Up, Down         pick a result (PageUp, PageDown move faster)
 --   Enter            open the result and hide the search
 --   Alt-c            change the case rule: smart, match, ignore
+--   Alt-r            switch between fuzzy and regex
 --   Esc              go to the results
 -- In the results, move as in any Vim window:
 --   j, k, gg, G      down, up, first, last
@@ -26,6 +27,11 @@
 --   gtnm             finds getName
 --   Results with the letters closest together come first. For equal ones,
 --   fzf decides: it prefers the start of words and capitals as in getName.
+-- Regex: Alt-r turns it on, until you press it again or close Neovim.
+--   get\w+Name       finds getUserName
+--   ^\s*public       lines that start with public
+--   It is ripgrep's regex, not Vim's. It has no lookahead and no \1.
+--   Results are in the order of their path and line.
 -- Case: "smart case" ignores case until you type a capital letter.
 --   name\c           ignore case for this search, as in Vim's / search
 --   name\C           match case for this search
@@ -77,6 +83,7 @@ local wins              -- their windows, only while the search is visible
 local selected = 1      -- number of the selected scope
 local case_modes = { "smart case", "match case", "ignore case" }
 local case_mode = 1     -- kept until Neovim closes
+local regex = false     -- fuzzy or regex, kept until Neovim closes
 local searching = false -- true until the results of the last search are shown
 local place = ""        -- full path of the searched file or folder
 local items = {}        -- the results on screen: { buf or path, line, col }
@@ -284,7 +291,7 @@ local function read_buffers(list)
       lines = vim.fn.readfile(path)
     end
     for i, line in ipairs(lines) do
-      if line ~= "" then rows[#rows + 1] = buf .. "\t" .. i .. "\t" .. line end
+      rows[#rows + 1] = buf .. "\t" .. i .. "\t" .. line
     end
   end
   return table.concat(rows, "\n")
@@ -405,6 +412,98 @@ local function list_names(dir, done)
     vim.schedule_wrap(function(result) done(name_rows(result.stdout or "")) end))
 end
 
+-- rg writes text that is not valid UTF-8 as base64
+local function json_text(value)
+  return value.text or vim.base64.decode(value.bytes)
+end
+
+-- Turn the JSON of rg into results. For searched rows, heads and texts hold their parts.
+local function read_matches(output, heads, texts)
+  local results = {}
+  for json in output:gmatch("([^\n]*)\n") do   -- skips a last line that is not complete
+    if vim.startswith(json, '{"type":"match"') then
+      local data = vim.json.decode(json).data
+      local number = data.line_number
+      local result = { matches = {} }
+      if heads then
+        result.source, result.line, result.text = heads[number][1], heads[number][2], texts[number]
+      else
+        result.source, result.line = json_text(data.path), number
+        -- With --json, rg on Windows ignores --path-separator
+        if vim.fn.has("win32") == 1 then result.source = result.source:gsub("\\", "/") end
+        result.text = json_text(data.lines):gsub("\r?\n$", "")
+      end
+      for i, match in ipairs(data.submatches) do
+        result.matches[i] = { match.start + 1, match["end"] }
+      end
+      table.insert(results, result)
+    end
+  end
+  if not heads then
+    table.sort(results, function(a, b)
+      if a.source ~= b.source then return a.source < b.source end
+      return a.line < b.line
+    end)
+  end
+  return vim.list_slice(results, 1, max_results)
+end
+
+-- Regex search, only with rg: in the files of dir, or in rows when they are given.
+-- done gets the results and an error message.
+local function start_regex(phrase, mode, dir, rows, done)
+  -- Look-alike letters, but not in a range such as [ا-ی]
+  local pattern = phrase:gsub("()(" .. arabic .. ")()", function(first, char, after)
+    local in_brackets = phrase:sub(1, first - 1):find("%[[^%]]*$")
+    local by_dash = phrase:sub(first - 1, first - 1) == "-" or phrase:sub(after, after) == "-"
+    if not (in_brackets and by_dash) then return class[char] end
+  end)
+  local command = { "rg", "--json", "--line-number", "--crlf", "--no-config", "--no-messages",
+    ({ "--smart-case", "--case-sensitive", "--ignore-case" })[mode], "-e", pattern }
+
+  -- rg gets only the text of the rows, so that ^ means the start of the line
+  local heads, texts, input
+  if rows then
+    heads, texts, input = {}, {}, {}
+    for row in (rows .. "\n"):gmatch("([^\n]*)\n") do
+      local source, line, text = row:match("^(.-)\t(%d+)\t(.*)$")
+      if source then
+        table.insert(heads, { source, tonumber(line) })
+        table.insert(texts, text)
+        -- Without the "/" after a folder name, so that $ finds its end
+        table.insert(input, scopes[selected].names and text:gsub("/$", "") or text)
+      end
+    end
+    vim.list_extend(command, { "--text", "-" })
+  else
+    vim.list_extend(command, { "--hidden", "--glob=!.git", "--no-require-git", "." })
+  end
+
+  -- rg writes at most 3 lines of JSON per match, so this is enough for max_results
+  local limit = max_results * 3
+  local id = search_id
+  local function run(sort)
+    local output, count, rg = {}, 0, nil
+    rg = vim.system(vim.list_extend({ command[1], "--sort=" .. sort }, command, 2), {
+      cwd = not rows and dir or nil,
+      stdin = input and table.concat(input, "\n") .. "\n",
+      stdout = function(_, data)
+        if not data or count > limit then return end
+        table.insert(output, data)
+        count = count + select(2, data:gsub("\n", ""))
+        if count > limit then rg:kill("sigterm") end
+      end,
+    }, vim.schedule_wrap(function(result)
+      if id ~= search_id then return end
+      -- Too many: files came in random order, so let rg sort, to get the same results every time
+      if count > limit and sort == "none" and not rows then return run("path") end
+      local message = result.stderr:match("error: ([^\r\n]+)") or result.stderr:match("[^\r\n]+")
+      done(read_matches(table.concat(output), heads, texts), message and "Regex: " .. message)
+    end))
+    jobs = { rg }
+  end
+  run("none")
+end
+
 local function stop_jobs()
   for _, job in ipairs(jobs) do
     if not job:is_closing() then job:kill("sigterm") end
@@ -416,14 +515,15 @@ end
 local function read_phrase()
   local phrase = vim.api.nvim_buf_get_lines(bufs.input, 0, 1, false)[1]
   local text, flag = phrase:match("^(.*)\\([cC])$")
-  if text then return text, flag == "C" and 2 or 3 end
+  -- In a regex, \\c is a backslash and a c
+  if text and not (regex and #text:match("\\*$") % 2 == 1) then return text, flag == "C" and 2 or 3 end
   return phrase, case_mode
 end
 
--- Write the case rule above the phrase
-local function draw_case()
+-- Write fuzzy or regex, and the case rule, above the phrase
+local function draw_mode()
   local _, mode = read_phrase()
-  vim.api.nvim_win_set_config(wins.input, { title = " Search phrase [" .. case_modes[mode] .. "] " })
+  vim.api.nvim_win_set_config(wins.input, { title = " Search phrase [" .. (regex and "regex" or "fuzzy") .. ", " .. case_modes[mode] .. "] " })
 end
 
 local function search()
@@ -433,7 +533,7 @@ local function search()
   searching = true
 
   local phrase, mode = read_phrase()
-  draw_case()
+  draw_mode()
 
   local scope = scopes[selected]
   local dir = scope.folder and scope.folder()
@@ -459,6 +559,21 @@ local function search()
 
   vim.defer_fn(function()
     if id ~= search_id then return end
+    if regex then
+      local function start(rows)
+        if id ~= search_id then return end
+        saved_rows[selected] = rows
+        start_regex(phrase, mode, dir, rows, function(results, message)
+          show(results, message or "Nothing found", dir)
+        end)
+      end
+      if saved_rows[selected] then return start(saved_rows[selected]) end
+      if scope.names then
+        jobs = { list_names(dir, start) }
+        return
+      end
+      return start(not dir and read_buffers(scope.buffers()) or nil)
+    end
     local fzf = start_fzf(fold(phrase), ignore_case, function(rows, message)
       if id ~= search_id then return end
       stop_jobs()
@@ -485,6 +600,11 @@ end
 
 local function change_case()
   case_mode = case_mode % #case_modes + 1
+  search()
+end
+
+local function change_regex()
+  regex = not regex
   search()
 end
 
@@ -611,6 +731,7 @@ local function create_parts()
     select_scope = select_scope,
     next_scope = function(step) select_scope((selected - 1 + step) % #scopes + 1) end,
     change_case = change_case,
+    change_regex = change_regex,
     open_result = open_result,
     move = move,
     move_page = function(step) move(step * vim.api.nvim_win_get_height(wins.results)) end,
@@ -658,7 +779,7 @@ local function open()
   local height = math.max(1, math.floor(vim.o.lines * size) - 7)
   local row = math.max(0, math.floor((vim.o.lines - height - 7) / 2) - 1)
   open_part("scopes", row, 3, { "┌", "─", "┐", "│", "", "", "", "│" },
-    " Tab: scope | Alt-c: case | Enter: open | Esc: results (j k gg G :45) | i: type | :q!: close ")
+    " Tab: scope | Alt-c: case | Alt-r: regex | Enter: open | Esc: results (j k gg G :45) | i: type | :q!: close ")
   open_part("results", row + 6, height, { "├", "─", "┤", "│", "┘", "─", "└", "│" }, " Results ")
   open_part("input", row + 4, 1, { "├", "─", "┤", "│", "", "", "", "│" }, " Search phrase ")
   vim.wo[wins.results][0].cursorline = true
@@ -668,7 +789,7 @@ local function open()
     search()   -- also shows the path, before anything is typed
   else
     draw_title()
-    draw_case()
+    draw_mode()
     vim.wo[wins.results][0].number = #items > 0
     vim.api.nvim_win_set_cursor(wins.results, { result_line, 0 })
   end

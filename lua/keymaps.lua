@@ -94,6 +94,7 @@ function M.search(input, results, scope_count, run)
     map(both, "<Tab>", function() run.next_scope(1) end, opts)
     map(both, "<S-Tab>", function() run.next_scope(-1) end, opts)
     map(both, "<M-c>", run.change_case, opts)
+    map(both, "<M-r>", run.change_regex, opts)
     map("n", "<CR>", run.open_result, opts)
   end
 
