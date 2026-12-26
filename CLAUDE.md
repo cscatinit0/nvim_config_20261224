@@ -18,7 +18,8 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Lua language server | `lua/lua_lsp.lua` |
 | Format style of the Lua files here | `.editorconfig` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 78 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
-| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root` |
+| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root`, and `lua/bookmarks.lua` also its `folder_of` and `list` |
+| Bookmarks (`Space m`, `:Marks`) | `lua/bookmarks.lua`; help and settings are in the first 33 lines; keys are in `lua/keymaps.lua`. Project folders in `~/MyProjects`: also `lua/my_projects.lua` |
 | List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
@@ -98,5 +99,6 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.
 - **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `places`.
 - **`lua/my_projects.lua`**: the `id=` line in the `.root` file of a project is the link to its folder in `~/MyProjects`. Only write that line, and keep the other lines of `.root`. A copied project must get a new id, and a moved one must keep its id.
+- **`lua/bookmarks.lua`**: the list shows only part of the bookmarks, so `:w` must keep the hidden ones. Take the edits in (`take_edits`) before showing other lines, and clear the undo steps after it. The window loads the bookmarks of all projects, so `:w` must also keep what another Neovim added (`take_file_changes`).
 - **`colors/quiet_custom.vim`**: change colors in the palette, not in the highlight groups, and update both the hex and the 256-color value. The `lua << LUA` scanner reads the whole buffer again after each change, so keep it fast.
 - **`nvim-pack-lock.json`** is written by `vim.pack`. Don't edit it by hand.

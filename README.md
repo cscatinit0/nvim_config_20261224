@@ -246,6 +246,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 | --- | --- |
 | `-` | File explorer in the current file's folder |
 | `Space s` | Search window |
+| `Space m` | Mark the line, or remove its mark (`:Marks` lists the bookmarks) |
 | `Space e` | Full error message |
 | `Space t` | Terminal (`Esc Esc` leaves typing mode) |
 | `Ctrl+\ Ctrl+E` | List of errors and warnings |

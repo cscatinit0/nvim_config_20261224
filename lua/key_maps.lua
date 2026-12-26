@@ -42,6 +42,7 @@ local places = {
   { "language server", function(a) keys.lsp(a) end },
   { "error list",      function(a) keys.error_list(a) end },
   { "projects list",   function(a) keys.projects(a, nothing, nothing) end },
+  { "bookmarks",       function(a, b) keys.bookmarks(a, b, 4, run) end },
   { "search window",   function(a, b) keys.search(a, b, 5, run) end },
   { "keymaps window",  function(a, b) keys.key_maps(a, b, run) end },
 }

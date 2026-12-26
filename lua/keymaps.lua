@@ -20,6 +20,7 @@ end
 -- ==================== Everywhere ====================
 map("n", "-", "<cmd>Oil<cr>", "File explorer in the current file's folder")
 map("n", "<leader>s", "<cmd>Search<cr>", "Search window")
+map("n", "<leader>m", function() require("bookmarks").toggle() end, "Mark the line, or remove its mark")
 map("n", "<leader>e", vim.diagnostic.open_float, "Full error message")
 
 -- Ctrl-\ Ctrl-e: list of errors, warnings, info and notes in all files (lua/error_list.lua)
@@ -92,6 +93,33 @@ function M.projects(buf, close, open)
   map("n", "q", close, "Close the list", opts)
   map("n", "<Esc>", close, "Close the list", opts)
   map("n", "<CR>", open, "Open the project", opts)
+end
+
+-- ==================== In the bookmarks window (lua/bookmarks.lua) ====================
+-- "run" holds the functions of the bookmarks window
+function M.bookmarks(input, list, scope_count, run)
+  local both = { "n", "i" }
+  for buf, modes in pairs({ [input] = both, [list] = "n" }) do   -- the list keeps its typing keys
+    local opts = { buffer = buf, nowait = true }
+    for i = 1, math.min(scope_count, 9) do
+      map(modes, "<M-" .. i .. ">", function() run.select_scope(i) end, "Search in scope " .. i, opts)
+    end
+    map(modes, "<Tab>", function() run.next_scope(1) end, "Next scope", opts)
+    map(modes, "<S-Tab>", function() run.next_scope(-1) end, "Previous scope", opts)
+    map("n", "<CR>", run.open_bookmark, "Open the bookmark", opts)
+  end
+
+  local opts = { buffer = input, nowait = true }
+  map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
+  map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
+  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  -- Leave insert mode first, so the cursor lands exactly on the line
+  map("i", "<CR>", [[<C-\><C-n><CR>]], "Open the selected line", { buffer = input, remap = true })
+
+  opts = { buffer = list, nowait = true }
+  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "q", run.close, "Close the window", opts)
+  map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
 -- ==================== In the :Keymaps window (lua/key_maps.lua) ====================

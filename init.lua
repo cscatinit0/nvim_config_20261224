@@ -69,5 +69,8 @@ require("my_projects")
 -- Space s opens the search window (lua/module_search.lua)
 require("module_search")
 
+-- Space m marks a line, :Marks lists the bookmarks (lua/bookmarks.lua)
+require("bookmarks")
+
 -- :Keymaps lists all keys, with a filter (lua/key_maps.lua)
 require("key_maps")
