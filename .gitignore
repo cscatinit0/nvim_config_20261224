@@ -1,2 +1,5 @@
 # Installed by the install-ecc scripts
 .claude/
+
+# Project id of this PC, written by lua/my_projects.lua
+.root
