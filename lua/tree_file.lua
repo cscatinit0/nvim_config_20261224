@@ -590,8 +590,12 @@ local function describe(changes)
   return table.concat(lines, "\n")
 end
 
--- Marks and open folders go along with moved files
+-- Marks, open folders and copied lines go along with moved files
 local function follow_moves(files, changes)
+  for _, file in pairs(text.known) do
+    local new = files.new_path(changes, file.path)
+    if new then file.path, file.name = new, vim.fs.basename(new) end
+  end
   for _, path in ipairs(vim.tbl_keys(expanded)) do
     local new = files.new_path(changes, path)
     if new then expanded[new], expanded[path] = expanded[path], nil end
@@ -609,6 +613,15 @@ local function follow_moves(files, changes)
   if not vim.deep_equal(old, new) then vim.fn.writefile(new, view.marks_file) end
 end
 
+-- Read the files after saving. Keys typed in the meantime wait, so they can't edit the old lines.
+local function load_saved()
+  local this = view
+  vim.bo[this.bufs.list].modified = false
+  vim.bo[this.bufs.list].modifiable = false   -- draw() turns it on again
+  load_files()
+  vim.wait(2000, function() return view ~= this or not this.job end, 5)
+end
+
 -- :w in the tree. Shows the changes, asks, and then changes the files.
 local function save()
   local files = require("file_changes")
@@ -617,8 +630,7 @@ local function save()
   if not changes then return warn(err) end
   local line = lines[vim.api.nvim_win_get_cursor(view.wins.list)[1]]
   if #changes == 0 then
-    vim.bo[view.bufs.list].modified = false
-    return load_files()   -- for example, two lines changed their places
+    return load_saved()   -- for example, two lines changed their places
   end
   local unsaved = files.unsaved(changes)
   if unsaved then return warn("Save this file first: " .. unsaved) end
@@ -632,9 +644,8 @@ local function save()
     view.go_to = line.path:sub(#full_path("") + 1)
     reveal(view.go_to)
   end
-  vim.bo[view.bufs.list].modified = false
   show_marks()
-  load_files()
+  load_saved()
   print(#changes == 1 and "1 change saved" or #changes .. " changes saved")
 end
 

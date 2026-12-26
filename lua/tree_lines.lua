@@ -91,7 +91,8 @@ end
 function M.change_name()
   local line = vim.api.nvim_get_current_line()
   vim.api.nvim_win_set_cursor(0, { vim.fn.line("."), M.parse(line).start })
-  vim.api.nvim_feedkeys("C", "ni", false)   -- "i": before keys that were typed already
+  -- "_ keeps the files that were cut, so p still pastes them. "i": before keys that were typed already
+  vim.api.nvim_feedkeys('"_C', "ni", false)
 end
 
 -- The level of a new line. Below an open or a new folder, it goes into that folder.
