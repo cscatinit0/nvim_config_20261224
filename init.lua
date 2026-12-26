@@ -8,7 +8,9 @@ vim.o.shiftwidth  = 4                       -- indent by 4 spaces
 vim.o.tabstop     = 4                       -- show a tab as 4 spaces
 vim.o.ignorecase  = true                    -- ignore case when searching...
 vim.o.smartcase   = true                    -- ...unless you type a capital letter
-vim.o.undofile    = true                    -- keep undo history after closing a file
+vim.o.swapfile    = false                   -- no swap files
+vim.o.undofile    = true                    -- keep undo history after closing a file...
+vim.o.undodir     = vim.fn.stdpath("state") .. "/undo"  -- ...in this folder, which Neovim creates
 vim.o.clipboard   = "unnamedplus"           -- share the Windows clipboard
 vim.o.completeopt = "menuone,noselect,popup"
 
