@@ -12,6 +12,7 @@ vim.o.smartcase   = true                    -- ...unless you type a capital lett
 vim.o.swapfile    = false                   -- no swap files
 vim.o.undofile    = true                    -- keep undo history after closing a file...
 vim.o.undodir     = vim.fn.stdpath("state") .. "/undo"  -- ...in this folder, which Neovim creates
+vim.o.mouse       = ""                      -- no mouse; the terminal can still turn the wheel into arrow keys
 vim.o.clipboard   = "unnamedplus"           -- share the Windows clipboard
 vim.o.completeopt = "menuone,noselect,popup"
 
