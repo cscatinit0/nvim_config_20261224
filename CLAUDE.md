@@ -92,5 +92,6 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.
 - **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `places`.
+- **`lua/my_projects.lua`**: the `id=` line in the `.root` file of a project is the link to its folder in `~/MyProjects`. Only write that line, and keep the other lines of `.root`. A copied project must get a new id, and a moved one must keep its id.
 - **`colors/quiet_custom.vim`**: change colors in the palette, not in the highlight groups, and update both the hex and the 256-color value. The `lua << LUA` scanner reads the whole buffer again after each change, so keep it fast.
 - **`nvim-pack-lock.json`** is written by `vim.pack`. Don't edit it by hand.
