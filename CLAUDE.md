@@ -19,6 +19,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Format style of the Lua files here | `.editorconfig` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 78 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
 | Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root` |
+| List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
 | Status line | `lua/status_line.lua` |
@@ -84,6 +85,10 @@ How each module works is in the comments of its file. Keep new notes there, not 
 
 - **`init.lua`**: `require("keymaps")` comes right after the options. Keep the theme and the other `require` lines last, so an error in them can't stop the options and keys above.
 - **`lua/keymaps.lua`** holds all custom keys. Keys that need a buffer or an event go in a function there, and the module calls it.
+- **`lua/key_maps.lua`** builds the `:Keymaps` list from the real keys each time it opens, so don't write a list of keys in it. When you add, change or delete a key, update in the same change what is not automatic:
+  - The text given to `map` in `lua/keymaps.lua`: every key needs one, and it must say what the key does now.
+  - `places` in `lua/key_maps.lua`, when a function with keys for a window or an event is added, renamed or removed, or its arguments or number of scopes change. Without it, `:Keymaps` can't show those keys while the window is closed.
+  - The places that name the key: the help at the top of its module, `README.md`, and this file.
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
 - **oil.nvim**: don't lazy-load it; its docs advise against that.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
