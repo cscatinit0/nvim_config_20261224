@@ -33,9 +33,8 @@ local function draw(buf)
   if not committed[buf] then return end
 
   local function mark(line, name)
-    -- High priority: the mark stays in the first column, and error signs go after it
     vim.api.nvim_buf_set_extmark(buf, ns, line - 1, 0,
-      { sign_text = marks[name][1], sign_hl_group = name, priority = 100 })
+      { sign_text = marks[name][1], sign_hl_group = name })
   end
 
   local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n") .. "\n"

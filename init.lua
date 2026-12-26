@@ -1,7 +1,7 @@
 -- Editor options
 vim.o.number      = true                    -- show line numbers
 vim.o.cursorline  = true                    -- highlight the line the cursor is on
-vim.o.signcolumn  = "yes:4"                 -- space for error markers: 4 signs, 8 characters wide
+vim.o.signcolumn  = "yes:6"                 -- space for 6 signs, 12 characters wide; their order is in lua/sign_column.lua
 vim.o.virtualedit = "all"                   -- the cursor can go past the end of a line
 vim.o.expandtab   = true                    -- insert spaces instead of tabs
 vim.o.shiftwidth  = 4                       -- indent by 4 spaces
@@ -53,6 +53,9 @@ require("lua_lsp")
 
 -- Git branch and language servers in the status line (lua/status_line.lua)
 require("status_line")
+
+-- Fixed place for each kind of sign (lua/sign_column.lua)
+require("sign_column")
 
 -- Marks next to lines that differ from the last Git commit (lua/git_signs.lua)
 require("git_signs")
