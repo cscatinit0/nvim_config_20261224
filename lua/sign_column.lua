@@ -1,5 +1,6 @@
 -- Gives each kind of sign its own fixed place, left of the line numbers.
 -- Without this, Neovim moves the signs of a line to the left, so their places change.
+-- Also draws a vertical line on both sides of the line numbers.
 -- Loaded by require("sign_column") in init.lua.
 
 -- ==================== EDIT ORDER HERE ====================
@@ -21,11 +22,15 @@ for i, groups in ipairs(places) do
 end
 local empty = ("  "):rep(#places)
 
+-- "%$" keeps the background of the cursor line
+local border = "%$LineNr$│"
+local bordered_number = border .. "%*%=%l" .. border .. "%* "
+
 -- Neovim calls this for each screen line it draws, so keep it fast
 function _G.sign_column()
   local win = vim.g.statusline_winid
-  if vim.wo[win].signcolumn == "no" then return "%C%=%l " end
-  local number = "%*%=%l "
+  local number = vim.wo[win].number and bordered_number or "%*%=%l "
+  if vim.wo[win].signcolumn == "no" then return "%C" .. number end
   local base = vim.v.relnum == 0 and vim.wo[win].cursorline and "%C%#CursorLineSign#" or "%C%#SignColumn#"
   if vim.v.virtnum ~= 0 then return base .. empty .. number end   -- the rest of a wrapped line
 
