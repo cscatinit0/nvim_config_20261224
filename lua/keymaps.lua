@@ -95,6 +95,14 @@ function M.projects(buf, close, open)
   map("n", "<CR>", open, "Open the project", opts)
 end
 
+-- ==================== In the modules list (lua/my_tools.lua) ====================
+function M.tools(buf, close, open)
+  local opts = { buffer = buf, nowait = true }
+  map("n", "q", close, "Close the list", opts)
+  map("n", "<Esc>", close, "Close the list", opts)
+  map("n", "<CR>", open, "Open the file of the module", opts)
+end
+
 -- ==================== In the bookmarks window (lua/bookmarks.lua) ====================
 -- "run" holds the functions of the bookmarks window
 function M.bookmarks(input, list, scope_count, run)

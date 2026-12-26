@@ -42,6 +42,7 @@ local places = {
   { "language server", function(a) keys.lsp(a) end },
   { "error list",      function(a) keys.error_list(a) end },
   { "projects list",   function(a) keys.projects(a, nothing, nothing) end },
+  { "modules list",    function(a) keys.tools(a, nothing, nothing) end },
   { "bookmarks",       function(a, b) keys.bookmarks(a, b, 4, run) end },
   { "buffers window",  function(a, b) keys.buffers(a, b, run) end },
   { "recent files",    function(a, b) keys.recent_files(a, b, run) end },
