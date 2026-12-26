@@ -25,7 +25,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Window where a list opens its file | `lua/code_window.lua` |
 | Open buffers (`:Buffers`) | `lua/buffers.lua`; help and settings are in the first 29 lines; keys are in `lua/keymaps.lua` |
 | Recent files (`:RecentFiles`) | `lua/recent_files.lua`; help and settings are in the first 27 lines; keys are in `lua/keymaps.lua` |
-| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 54 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `find_root` and `folder_of` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
+| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 55 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `find_root` and `folder_of` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | List of our modules with a command (`:MyTools`) | `lua/my_tools.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
@@ -99,7 +99,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
   - The places that name the key: the help at the top of its module, `README.md`, and this file.
 - **`lua/my_tools.lua`** builds the `:MyTools` list from the files in `lua/`, so don't write a list of modules in it. It shows only modules with a command. When you add or change a module, keep these right: the first sentence of its first line is a comment that says what it does, and it creates each command with `vim.api.nvim_create_user_command("Name", ...)`, with the name on the same line.
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
-- **`lua/tree_lines.lua`**: the hidden id at the start of a line is the only link to its file, so a key that edits the tree must keep it. A pasted folder is always closed, because `plan` takes the missing lines of an open folder as deleted files.
+- **`lua/tree_lines.lua`**: the hidden id at the start of a line is the only link to its file, so a key that edits the tree must keep it. Only a paste may move a file: it writes `*` after the id, and `plan` refuses any other line that is not in its old folder. A pasted folder is always closed, because `plan` takes the missing lines of an open folder as deleted files.
 - **`lua/file_changes.lua`**: `plan` must not change anything, and `apply` must undo its steps when one fails. Never write over a file that exists (`fs_rename` does that without asking), and never delete without the trash.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
 - **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. The setup scripts ask about it at the end, with No as the default. Don't add it to the default config.

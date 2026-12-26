@@ -52,22 +52,24 @@ function M.plan(root, lines, known, base)
       local file = known[line.id]
       local wrong = name_error(line.name)
       if wrong then return failed(('"%s" %s'):format(line.name, wrong)) end
-      if not file then
-        while not folders[line.level] do line.level = line.level - 1 end
-      elseif not folders[line.level] then
+      if not folders[line.level] then
         return failed("the folder of " .. line.name .. " is missing")
       end
       line.is_dir = file and file.is_dir or not file and line.name:find("/$") ~= nil
       if file and not file.is_dir and line.name:find("/$") then return failed(line.name .. " is a file, not a folder") end
       line.name = line.name:gsub("/$", "")
       line.parent = folders[line.level]
+      -- Only a paste moves a file. Other keys can shift a line by accident, for example X or :m.
+      if file and not line.pasted and (not base[line.id] or line.parent.id ~= base[line.id]) then
+        return failed(line.name .. " is not in its folder any more. Press u. To move it, use dd and p")
+      end
       line.path = line.parent.path:gsub("/$", "") .. "/" .. line.name
       if seen[key_of(line.path)] then return failed(line.path .. " is there twice") end
       seen[key_of(line.path)] = true
       for level in pairs(folders) do
         if level > line.level then folders[level] = nil end
       end
-      folders[line.level + 1] = line.is_open and line or nil
+      folders[line.level + 1] = line.holds and line or nil
       if line.id then
         places[line.id] = places[line.id] or {}
         table.insert(places[line.id], line)

@@ -25,7 +25,8 @@
 --   o, O       a new file; a name that ends with "/" is a new folder, and a/b.txt works too
 --   i, a, cc   change the name
 --   dd, d      delete (d with selected lines); deleted files go to the Recycle Bin
---   dd, then p move; yy, then p copy. On an open folder, p puts it into that folder.
+--   dd, then p move; yy, then p copy. On an open or a new folder, p puts it into that folder.
+--              Pasted where it was cut, it goes back to its old folder.
 --   u          undo, before saving
 -- In the marked files:
 --   Enter      open the file, or show the folder in the tree
@@ -307,6 +308,7 @@ end
 -- Write the visible lines of the tree. This drops edits that are not saved.
 local function draw()
   view.shown, view.items, view.base = {}, {}, {}
+  text.base = view.base
   local list = view.bufs.list
   local undolevels = vim.bo[list].undolevels
   vim.bo[list].modifiable = true
@@ -340,7 +342,7 @@ local function show()
 
   local win = view.wins.list
   vim.fn.clearmatches(win)
-  local hidden = [[^/\d\+-\d\+ ]]   -- the id at the start of each line
+  local hidden = [=[^/\d\+-\d\+[ *]]=]   -- the id at the start of each line
   vim.fn.matchadd("Conceal", hidden, 11, -1, { window = win, conceal = "" })
   local folder_line = ([[%s\zs\V \*\(%s\|%s\)\.\*]]):format(hidden, open_sign, closed_sign)
   vim.fn.matchadd("Directory", folder_line, 9, -1, { window = win })
@@ -437,7 +439,7 @@ local function open_edited_folder(item, number)
   expanded[full_path(item.path)] = true
   if view.words[1] then view.closed[item.path] = nil end
   local level = lines[number].level
-  local new = lines_of(item, level + 1, { text.format(item.id, level, true, item.name) })
+  local new = lines_of(item, level + 1, { text.format(item.id, level, true, item.name, lines[number].pasted) })
   vim.api.nvim_buf_set_lines(view.bufs.list, number - 1, number, false, new)
   draw_signs()
 end
