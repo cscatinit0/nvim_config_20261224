@@ -19,9 +19,9 @@ vim.o.completeopt = "menuone,noselect,popup"
 -- All custom keys (lua/keymaps.lua)
 local keymaps = require("keymaps")
 
--- File explorer: "nvim ." opens it, - opens the current file's folder
-vim.pack.add({ "https://github.com/stevearc/oil.nvim" }, { confirm = false })
-require("oil").setup({ delete_to_trash = true })  -- deleted files go to the Recycle Bin
+-- Folders open in the project tree (lua/tree_file.lua), not in the file explorer of Neovim
+vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_netrw = 1
 
 -- Runs only when a language server attaches to a file
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -76,3 +76,6 @@ require("bookmarks")
 
 -- :Keymaps lists all keys, with a filter (lua/key_maps.lua)
 require("key_maps")
+
+-- :TreeFile shows the folders and files of the project on the right (lua/tree_file.lua)
+require("tree_file")

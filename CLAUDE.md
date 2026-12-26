@@ -10,7 +10,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Task | Read |
 | --- | --- |
 | Add or change any key | `lua/keymaps.lua`; a main key or a WezTerm stand-in key also in `README.md` |
-| Editor options, file explorer (oil), diagnostics | `init.lua` |
+| Editor options, diagnostics | `init.lua` |
 | Completion while typing (every language server) | `init.lua`, the `LspAttach` part |
 | Commenting | `lua/comment.lua` |
 | Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
@@ -18,9 +18,12 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Lua language server | `lua/lua_lsp.lua` |
 | Format style of the Lua files here | `.editorconfig` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 78 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
-| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` uses its `find_root`, and `lua/bookmarks.lua` also its `folder_of` and `list` |
+| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` and `lua/tree_file.lua` use its `find_root`, `lua/bookmarks.lua` and `lua/tree_file.lua` also its `folder_of`, and `lua/bookmarks.lua` its `list` |
 | Bookmarks (`Space m`, `:Marks`) | `lua/bookmarks.lua`; help and settings are in the first 33 lines; keys are in `lua/keymaps.lua`. Project folders in `~/MyProjects`: also `lua/my_projects.lua` |
 | List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
+| Edit files in the project tree (create, rename, move, copy, delete) | `lua/tree_lines.lua` (text of the lines, editing keys), `lua/file_changes.lua` (plan, apply, trash), and `save` in `lua/tree_file.lua` |
+| Window where a list opens its file | `lua/code_window.lua` |
+| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 54 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `find_root` and `folder_of` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
 | Status line | `lua/status_line.lua` |
@@ -45,7 +48,8 @@ When you add, rename or remove a file, update this map.
 | --- | --- |
 | Neovim 0.12+ | `vim.pack`, `roslyn.nvim` |
 | Git | `vim.pack`, `lua/git_signs.lua` |
-| `rg`, `fzf` | `lua/module_search.lua` |
+| `rg` | `lua/module_search.lua`, `lua/tree_file.lua` |
+| `fzf` | `lua/module_search.lua` |
 | .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
 | `lua-language-server` | `lua/lua_lsp.lua` |
 | `xclip` or `wl-copy` (Linux only) | `clipboard` option in `init.lua` |
@@ -91,7 +95,8 @@ How each module works is in the comments of its file. Keep new notes there, not 
   - `places` in `lua/key_maps.lua`, when a function with keys for a window or an event is added, renamed or removed, or its arguments or number of scopes change. Without it, `:Keymaps` can't show those keys while the window is closed.
   - The places that name the key: the help at the top of its module, `README.md`, and this file.
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
-- **oil.nvim**: don't lazy-load it; its docs advise against that.
+- **`lua/tree_lines.lua`**: the hidden id at the start of a line is the only link to its file, so a key that edits the tree must keep it. A pasted folder is always closed, because `plan` takes the missing lines of an open folder as deleted files.
+- **`lua/file_changes.lua`**: `plan` must not change anything, and `apply` must undo its steps when one fails. Never write over a file that exists (`fs_rename` does that without asking), and never delete without the trash.
 - **Commenting**: `Ctrl-k c` only adds and `Ctrl-k u` only removes. Commenting a commented line adds a second marker on purpose, so don't switch to the built-in `gc`, which toggles.
 - **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. The setup scripts ask about it at the end, with No as the default. Don't add it to the default config.
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.

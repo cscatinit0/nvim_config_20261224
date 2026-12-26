@@ -38,7 +38,7 @@
 -- Arabic and Persian: letters that look alike find each other, such as ك and ک.
 --
 -- File names: scope 5 finds files and folders by name, not by their text.
---   Enter opens a folder in oil. Empty folders are not found.
+--   Enter opens a folder in the project tree. Empty folders are not found.
 --
 -- The keys are in lua/keymaps.lua. Needs ripgrep and fzf. The setup script installs both.
 -- ============================================================
@@ -667,7 +667,7 @@ local function open_result()
   if not item then return end
   if item.path and vim.fn.isdirectory(item.path) == 1 then
     hide()
-    return require("oil").open(item.path)
+    return require("tree_file").open(item.path)
   end
   local buf = item.buf
   if not (buf and vim.api.nvim_buf_is_valid(buf)) then
@@ -682,12 +682,12 @@ local function open_result()
   vim.cmd("normal! zvzz")
 end
 
--- Folder of the current file, or the folder open in oil
+-- Folder of the current file, or the folder that this window shows
 local function current_dir()
   local file = vim.api.nvim_buf_get_name(0)
   local dir
-  if vim.bo.filetype == "oil" then
-    dir = require("oil").get_current_dir()
+  if file ~= "" and vim.fn.isdirectory(file) == 1 then
+    dir = file
   elseif vim.bo.buftype == "" and file ~= "" then
     dir = vim.fs.dirname(file)
   end
@@ -767,7 +767,7 @@ end
 -- Open the search, or show it again. When it is already visible, hide it.
 local function open()
   if wins then return hide() end
-  context = { win = vim.api.nvim_get_current_win(), buf = vim.api.nvim_get_current_buf(), dir = current_dir() }
+  context = { win = require("code_window")(), buf = vim.api.nvim_get_current_buf(), dir = current_dir() }
   for _, buf in pairs(bufs or {}) do
     if not vim.api.nvim_buf_is_valid(buf) then close() break end   -- for example after :%bwipeout
   end

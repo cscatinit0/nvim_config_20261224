@@ -209,8 +209,8 @@ local function add_project()
   if vim.bo.buftype == "terminal" or file:lower() == vim.fs.normalize(list_file):lower() then return end
 
   local dir = vim.fn.getcwd()
-  if vim.bo.filetype == "oil" then
-    dir = require("oil").get_current_dir() or dir
+  if file ~= "" and vim.fn.isdirectory(file) == 1 then
+    dir = file   -- this window shows a folder
   elseif vim.bo.buftype == "" and file ~= "" then
     dir = vim.fs.dirname(file)
   end
@@ -235,7 +235,7 @@ local function show_projects()
     return vim.api.nvim_set_current_win(float)
   end
   read_list()   -- creates the file if missing
-  local previous = vim.api.nvim_get_current_win()
+  local previous = require("code_window")()
 
   local buf = vim.fn.bufadd(list_file)
   vim.bo[buf].buflisted = false
@@ -266,6 +266,7 @@ local function show_projects()
     if vim.api.nvim_win_is_valid(previous) then vim.api.nvim_set_current_win(previous) end
     -- "hide" keeps unsaved changes of the file that was in this window
     vim.cmd("hide edit " .. vim.fn.fnameescape(path))
+    require("tree_file").open(path)
   end)
 end
 
@@ -278,5 +279,5 @@ vim.api.nvim_create_autocmd("BufRead", {
 vim.api.nvim_create_user_command("AddMyProject", add_project, {})
 vim.api.nvim_create_user_command("MyProjects", show_projects, {})
 
--- lua/module_search.lua uses find_root, lua/bookmarks.lua uses all of them
+-- lua/module_search.lua and lua/tree_file.lua use find_root, lua/bookmarks.lua uses all of them
 return { find_root = find_root, folder_of = folder_of, list = list, main_folder = main_folder }

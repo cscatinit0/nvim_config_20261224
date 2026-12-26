@@ -43,6 +43,7 @@ local places = {
   { "error list",      function(a) keys.error_list(a) end },
   { "projects list",   function(a) keys.projects(a, nothing, nothing) end },
   { "bookmarks",       function(a, b) keys.bookmarks(a, b, 4, run) end },
+  { "project tree",    function(a, b, c) keys.tree_file(a, b, c, run) end },
   { "search window",   function(a, b) keys.search(a, b, 5, run) end },
   { "keymaps window",  function(a, b) keys.key_maps(a, b, run) end },
 }
@@ -197,10 +198,11 @@ local function collect(mode)
     add_maps(vim.api.nvim_get_keymap(key_mode), key_mode, 0)
   end
 
-  -- Set the keys of closed windows in two empty buffers, only to read them
+  -- Set the keys of closed windows in empty buffers, only to read them
   for i, place in ipairs(places) do
-    local bufs = { vim.api.nvim_create_buf(false, true), vim.api.nvim_create_buf(false, true) }
-    place[2](bufs[1], bufs[2])
+    local bufs = {}
+    for number = 1, 3 do bufs[number] = vim.api.nvim_create_buf(false, true) end
+    place[2](unpack(bufs))
     for _, buf in ipairs(bufs) do
       for _, key_mode in ipairs(mode_order) do
         add_maps(vim.api.nvim_buf_get_keymap(buf, key_mode), key_mode, buf, i)
@@ -389,7 +391,7 @@ local function open(command)
   local rows = collect(command.range > 0 and "x" or "n")
   write_lines(rows)
   view = {
-    win = vim.api.nvim_get_current_win(),   -- where Enter opens the file
+    win = require("code_window")(),   -- where Enter opens the file
     rows = rows,                            -- all keys
     shown = {},                             -- the keys in the list
     bufs = {},                              -- the two parts: input, list

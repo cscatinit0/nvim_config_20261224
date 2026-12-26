@@ -200,7 +200,7 @@ A terminal can't send `Ctrl+Space`, `Ctrl+.` and `Ctrl+[` as keys of their own. 
 | --- | --- | --- |
 | `Ctrl+Space` | `þ` | Open the completion list (insert mode) |
 | `Ctrl+.` | `ý` | Code actions |
-| `Ctrl+[`, then `Ctrl+S` | `û`, then `Ctrl+S` | Show the current file in the file explorer (normal mode) |
+| `Ctrl+[`, then `Ctrl+S` | `û`, then `Ctrl+S` | Show the current file in the project tree (normal mode) |
 
 The WezTerm config file is `%USERPROFILE%\.wezterm.lua` on Windows and `~/.wezterm.lua` on Linux.
 
@@ -244,7 +244,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 
 | Key | What it does |
 | --- | --- |
-| `-` | File explorer in the current file's folder |
+| `-` | Project tree, with the cursor on the current file. Edit it like text, and save with `:w` to create, rename, move, copy or delete files. `g?` lists its keys |
 | `Space s` | Search window |
 | `Space m` | Mark the line, or remove its mark (`:Marks` lists the bookmarks) |
 | `Space e` | Full error message |
@@ -255,7 +255,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 | `Ctrl+K Ctrl+D` | Format the file or the selection |
 | `Ctrl+K C`, `Ctrl+K U` | Comment, uncomment |
 
-All keys are in [lua/keymaps.lua](lua/keymaps.lua). `:Keymaps` lists them inside Neovim, together with the keys of plugins and Neovim itself. Press `/` there to filter the list.
+All keys are in [lua/keymaps.lua](lua/keymaps.lua). `:Keymaps` lists them inside Neovim, together with the keys of plugins and Neovim itself. Press `/` there to filter the list. `:TreeFile` shows the folders and files of the project on the right, and `Space m` marks them there.
 
 ## Update
 

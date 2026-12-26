@@ -30,7 +30,7 @@ local function clear()
 end
 
 local function highlight()
-  if not enabled then return end
+  if not enabled or vim.b.no_word_highlight then return end
   -- \k is a word character; \%5c means "at column 5"
   local col = vim.fn.col(".")
   local word = vim.fn.matchstr(vim.fn.getline("."), [[\k*\%]] .. col .. [[c\k\+]])

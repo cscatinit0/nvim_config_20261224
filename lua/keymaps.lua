@@ -18,7 +18,7 @@ local function map(modes, key, action, text, opts)
 end
 
 -- ==================== Everywhere ====================
-map("n", "-", "<cmd>Oil<cr>", "File explorer in the current file's folder")
+map("n", "-", "<cmd>TreeFile<cr>", "Show the current file in the project tree")
 map("n", "<leader>s", "<cmd>Search<cr>", "Search window")
 map("n", "<leader>m", function() require("bookmarks").toggle() end, "Mark the line, or remove its mark")
 map("n", "<leader>e", vim.diagnostic.open_float, "Full error message")
@@ -37,8 +37,8 @@ vim.api.nvim_create_autocmd("FileType", {
   callback = function(ev) M.error_list(ev.buf) end,
 })
 
--- Ctrl-[ Ctrl-s: show the current file in the file explorer. WezTerm sends û for Ctrl-[
-map("n", "û<C-s>", "<cmd>Oil<cr>", "Show the current file in the file explorer (Ctrl-[ Ctrl-S in WezTerm)")
+-- Ctrl-[ Ctrl-s: show the current file in the project tree (lua/tree_file.lua). WezTerm sends û for Ctrl-[
+map("n", "û<C-s>", "<cmd>TreeFile<cr>", "Show the current file in the project tree (Ctrl-[ Ctrl-S in WezTerm)")
 
 -- Neovim maps K to hover info when a language server starts, but only if K has no map.
 -- This one keeps Vim's own K. Hover info is on Ctrl-k Ctrl-i.
@@ -120,6 +120,70 @@ function M.bookmarks(input, list, scope_count, run)
   map("n", "/", run.go_to_filter, "Go to the filter", opts)
   map("n", "q", run.close, "Close the window", opts)
   map("n", "<Esc>", run.close, "Close the window", opts)
+end
+
+-- ==================== In the project tree (lua/tree_file.lua) ====================
+-- "run" holds the functions of that window
+function M.tree_file(input, marks, list, run)
+  local both = { "n", "i" }
+  local opts = { buffer = input, nowait = true }
+  map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
+  map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
+  map(both, "<CR>", function() run.select() end, "Open the file, or open and close the folder", opts)
+  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+
+  opts = { buffer = list, nowait = true }
+  map("n", "<CR>", function() run.select() end, "Open the file, or open and close the folder", opts)
+  map("n", "<C-p>", function() run.select() end, "Open the file, or open and close the folder", opts)
+  map("n", "<C-s>", function() run.select("right") end, "Open the file in a split on the right", opts)
+  map("n", "<C-h>", function() run.select("below") end, "Open the file in a split below", opts)
+  map("n", "<C-t>", function() run.select("tab") end, "Open the file in a new tab", opts)
+  map("n", "-", run.parent, "Go to the folder above", opts)
+  map("n", "_", run.show_directory, "Show the current directory of Neovim", opts)
+  map("n", "`", function() run.change_directory("cd") end, "Make this folder the current directory", opts)
+  map("n", "g~", function() run.change_directory("tcd") end, "Make this folder the current directory of the tab", opts)
+  map("n", "gx", run.open_in_system, "Open the file with its program in the system", opts)
+  map("n", "gs", run.toggle_sort, "Sort by name, or the newest files first", opts)
+  map("n", "<C-l>", run.refresh, "Read the files again", opts)
+  map("n", "<C-c>", run.close, "Close the window", opts)
+  map("n", "g?", run.show_keys, "List the keys of the tree", opts)
+  -- Edit the tree as text. :w saves the changes (lua/tree_lines.lua has these functions).
+  local edit = run.edit
+  map("n", "dd", function() edit.take_lines("delete") end, "Delete or cut the file or folder", opts)
+  map("n", "yy", function() edit.take_lines("yank") end, "Copy the file or folder", opts)
+  map("x", "d", function() edit.take_selection("delete") end, "Delete or cut the selected files", opts)
+  map("x", "y", function() edit.take_selection("yank") end, "Copy the selected files", opts)
+  map("n", "p", function() edit.paste(false) end, "Paste below, or into the open folder", opts)
+  map("n", "P", function() edit.paste(true) end, "Paste above", opts)
+  map("n", "o", function() edit.new_line(false) end, "New file below, or in the open folder", opts)
+  map("n", "O", function() edit.new_line(true) end, "New file above", opts)
+  map("n", "cc", function() edit.change_name() end, "Change the name", opts)
+  map("n", "S", function() edit.change_name() end, "Change the name", opts)
+  map("i", "<CR>", function() edit.new_line(false) end, "New file on the next line", opts)
+  for _, key in ipairs({ "<BS>", "<C-w>", "<C-u>" }) do
+    map("i", key, function() return edit.erase(key) end, "Erase, but only in the name",
+      { buffer = list, nowait = true, expr = true, replace_keycodes = true })
+  end
+  map("n", "g.", run.toggle_hidden, "Show or hide hidden files", opts)
+  map("n", "<Tab>", run.go_to_marks, "Go to the marked files", opts)
+
+  opts = { buffer = marks, nowait = true }
+  map("n", "<CR>", run.select_mark, "Open the marked file, or show the folder in the tree", opts)
+  map("n", "<Tab>", run.go_to_list, "Go to the tree", opts)
+  map("n", "dd", run.toggle_mark, "Remove the mark", opts)
+
+  for buf, modes in pairs({ [input] = both, [marks] = "n", [list] = "n" }) do
+    opts = { buffer = buf, nowait = true }
+    map(modes, "<M-1>", run.go_to_marks, "Go to the marked files", opts)
+    map(modes, "<M-2>", run.go_to_list, "Go to the tree", opts)
+  end
+  for _, buf in ipairs({ marks, list }) do
+    opts = { buffer = buf, nowait = true }
+    map("n", "<leader>m", run.toggle_mark, "Mark the file or folder, or remove its mark", opts)
+    map("n", "/", run.go_to_filter, "Go to the filter", opts)
+    map("n", "q", run.close, "Close the window", opts)
+    map("n", "<Esc>", run.close, "Close the window", opts)
+  end
 end
 
 -- ==================== In the :Keymaps window (lua/key_maps.lua) ====================

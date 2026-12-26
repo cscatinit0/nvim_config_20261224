@@ -158,7 +158,7 @@ end
 -- Full path of a normal file buffer, or nil
 local function file_of(buf)
   local name = vim.api.nvim_buf_get_name(buf)
-  if vim.bo[buf].buftype == "" and name ~= "" and vim.bo[buf].filetype ~= "oil" then
+  if vim.bo[buf].buftype == "" and name ~= "" and vim.fn.isdirectory(name) == 0 then
     return (vim.fs.normalize(name, { expand_env = false }))
   end
 end
@@ -458,11 +458,12 @@ local function move(step)
   vim.api.nvim_win_set_cursor(view.wins.list, { line, 0 })
 end
 
--- Folder of the current file, or the folder open in oil
+-- Folder of the current file, or the folder that this window shows
 local function current_dir()
   local file = file_of(0)
   local dir = file and vim.fs.dirname(file)
-  if vim.bo.filetype == "oil" then dir = require("oil").get_current_dir() end
+  local name = vim.api.nvim_buf_get_name(0)
+  if name ~= "" and vim.fn.isdirectory(name) == 1 then dir = name end
   if not dir or vim.fn.isdirectory(dir) == 0 then dir = vim.fn.getcwd() end
   return (vim.fs.normalize(dir, { expand_env = false }))
 end
@@ -542,7 +543,7 @@ local function open()
   local all, dir = read_moved_list(files), current_dir()
   write_list(all, files)   -- moves bookmarks when a folder has become a project of its own
   view = {
-    win = vim.api.nvim_get_current_win(),   -- where the bookmarks open
+    win = require("code_window")(),   -- where the bookmarks open
     file = file_of(0),
     dir = dir,
     root = projects.find_root(dir),
@@ -585,5 +586,5 @@ vim.api.nvim_create_autocmd("BufWritePost", {
 })
 vim.api.nvim_create_user_command("Marks", open, {})
 
--- lua/keymaps.lua uses this for Space m
-return { toggle = toggle }
+-- lua/keymaps.lua uses toggle for Space m, lua/tree_file.lua uses the others for its marks
+return { toggle = toggle, sign = sign, no_project = no_project }

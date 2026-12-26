@@ -68,7 +68,7 @@ if (-not (Test-Command winget)) {
 # -----------------------------------------------------------------------------
 # Step 2: Install Git, ripgrep and fzf
 # Neovim's built-in plugin manager uses Git to download plugins.
-# The search window (lua/module_search.lua) uses ripgrep and fzf.
+# The search window (lua/module_search.lua) uses ripgrep and fzf, the project tree (lua/tree_file.lua) ripgrep.
 # -----------------------------------------------------------------------------
 Write-Step 'Step 2: Git, ripgrep and fzf'
 if (Test-Command git) { Write-Host 'Git already installed.' }
