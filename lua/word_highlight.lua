@@ -4,7 +4,7 @@
 -- Loaded by require("word_highlight") in init.lua.
 
 -- ==================== EDIT SETTINGS HERE ====================
-local background = "#ffafd7"   -- pink
+local background = "#20cccc"   -- cyan
 local text = "#000000"         -- black
 local partial_length = 2       -- shorter words (like "i") match whole words only
 -- ============================================================
