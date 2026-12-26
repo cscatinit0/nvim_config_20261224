@@ -23,6 +23,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
 | Edit files in the project tree (create, rename, move, copy, delete) | `lua/tree_lines.lua` (text of the lines, editing keys), `lua/file_changes.lua` (plan, apply, trash), and `save` in `lua/tree_file.lua` |
 | Window where a list opens its file | `lua/code_window.lua` |
+| Open buffers (`:Buffers`) | `lua/buffers.lua`; help and settings are in the first 29 lines; keys are in `lua/keymaps.lua` |
 | Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 54 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `find_root` and `folder_of` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |

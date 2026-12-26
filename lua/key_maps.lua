@@ -43,6 +43,7 @@ local places = {
   { "error list",      function(a) keys.error_list(a) end },
   { "projects list",   function(a) keys.projects(a, nothing, nothing) end },
   { "bookmarks",       function(a, b) keys.bookmarks(a, b, 4, run) end },
+  { "buffers window",  function(a, b) keys.buffers(a, b, run) end },
   { "project tree",    function(a, b, c) keys.tree_file(a, b, c, run) end },
   { "search window",   function(a, b) keys.search(a, b, 5, run) end },
   { "keymaps window",  function(a, b) keys.key_maps(a, b, run) end },

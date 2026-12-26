@@ -122,6 +122,26 @@ function M.bookmarks(input, list, scope_count, run)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
+-- ==================== In the buffers window (lua/buffers.lua) ====================
+-- "run" holds the functions of that window
+function M.buffers(input, list, run)
+  local both = { "n", "i" }
+  local opts = { buffer = input, nowait = true }
+  map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
+  map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
+  map(both, "<CR>", run.open, "Show the buffer", opts)
+  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+
+  opts = { buffer = list, nowait = true }
+  map("n", "<CR>", run.open, "Show the buffer", opts)
+  map("n", "s", run.open_right, "Open the buffer in a split on the right", opts)
+  map("n", "dd", run.close_buffers, "Close the buffer", opts)
+  map("x", "d", run.close_buffers, "Close the selected buffers", opts)
+  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "q", run.close, "Close the window", opts)
+  map("n", "<Esc>", run.close, "Close the window", opts)
+end
+
 -- ==================== In the project tree (lua/tree_file.lua) ====================
 -- "run" holds the functions of that window
 function M.tree_file(input, marks, list, run)
