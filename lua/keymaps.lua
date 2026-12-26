@@ -142,6 +142,26 @@ function M.buffers(input, list, run)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
+-- ==================== In the recent files window (lua/recent_files.lua) ====================
+-- "run" holds the functions of that window
+function M.recent_files(input, list, run)
+  local both = { "n", "i" }
+  local opts = { buffer = input, nowait = true }
+  map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
+  map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
+  map(both, "<CR>", run.open, "Open the file", opts)
+  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+
+  opts = { buffer = list, nowait = true }
+  map("n", "<CR>", run.open, "Open the file", opts)
+  map("n", "s", run.open_right, "Open the file in a split on the right", opts)
+  map("n", "dd", run.remove, "Remove the file from the list", opts)
+  map("x", "d", run.remove, "Remove the selected files from the list", opts)
+  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "q", run.close, "Close the window", opts)
+  map("n", "<Esc>", run.close, "Close the window", opts)
+end
+
 -- ==================== In the project tree (lua/tree_file.lua) ====================
 -- "run" holds the functions of that window
 function M.tree_file(input, marks, list, run)

@@ -80,5 +80,8 @@ require("key_maps")
 -- :Buffers lists the open buffers, with a filter (lua/buffers.lua)
 require("buffers")
 
+-- :RecentFiles lists the last used files, also after a restart (lua/recent_files.lua)
+require("recent_files")
+
 -- :TreeFile shows the folders and files of the project on the right (lua/tree_file.lua)
 require("tree_file")
