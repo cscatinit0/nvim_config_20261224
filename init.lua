@@ -16,6 +16,24 @@ vim.o.mouse       = ""                      -- no mouse; the terminal can still 
 vim.o.clipboard   = "unnamedplus"           -- share the Windows clipboard
 vim.o.completeopt = "menuone,noselect,popup"
 
+-- On Windows, :terminal and :! use PowerShell: version 7 (pwsh) when it is installed, else the one of Windows.
+-- The values come from :help shell-powershell. Your PowerShell profile loads only in :terminal.
+if vim.fn.has("win32") == 1 then
+  local hasPwsh = vim.fn.executable("pwsh") == 1
+  local shellFlags = "-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command "
+    .. "[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();"
+    .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
+  if hasPwsh then
+    shellFlags = shellFlags .. "$PSStyle.OutputRendering='PlainText';"  -- no color codes in the output
+  end
+  vim.o.shell        = hasPwsh and "pwsh" or "powershell"
+  vim.o.shellcmdflag = shellFlags
+  vim.o.shellpipe    = "> %s 2>&1"
+  vim.o.shellquote   = ""
+  vim.o.shellxquote  = ""
+  vim.o.shelltemp    = false
+end
+
 -- All custom keys (lua/keymaps.lua)
 local Keymaps = require("keymaps")
 
