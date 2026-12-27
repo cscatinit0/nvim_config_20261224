@@ -1,5 +1,6 @@
--- :MyTools lists the modules of this config that have a command, and what they do.
--- Loaded by require("my_tools") in init.lua. The keys are in lua/keymaps.lua.
+-- :Help lists the commands of this config, and what their modules do.
+-- Loaded by require("help") in init.lua. The keys are in lua/keymaps.lua: F1 opens the list.
+-- The help of Neovim itself is still :help, with a small h.
 --
 -- In the list, Enter opens the file of the module, and q or Esc closes.
 --
@@ -12,7 +13,7 @@ local Utils = require("utils")
 local FOLDER = vim.fs.normalize(vim.fn.stdpath("config")) .. "/lua"
 local g_float   -- the open list window
 
--- Name, commands and description of each module with a command, sorted by name
+-- Name, commands and description of each module with a command, sorted by command
 ---@return { name: string, commands: string, about: string }[]
 local function readModules()
   local result = {}
@@ -34,12 +35,12 @@ local function readModules()
       end
     end
   end
-  table.sort(result, function(a, b) return a.name < b.name end)
+  table.sort(result, function(a, b) return a.commands < b.commands end)
 
   return result
 end
 
--- Write each module as one line, in columns
+-- Write each module as one line, in columns: commands, module, description
 ---@param modules table[]
 ---@return string[]
 local function format(modules)
@@ -49,9 +50,9 @@ local function format(modules)
     nameWidth = math.max(nameWidth, #module.name)
     commandsWidth = math.max(commandsWidth, #module.commands)
   end
-  local pattern = " %-" .. nameWidth .. "s  %-" .. commandsWidth .. "s  %s "
+  local pattern = " %-" .. commandsWidth .. "s  %-" .. nameWidth .. "s  %s "
   result = vim.tbl_map(function(module)
-    local result = pattern:format(module.name, module.commands, module.about)
+    local result = pattern:format(module.commands, module.name, module.about)
 
     return result
   end, modules)
@@ -91,14 +92,14 @@ local function open()
     row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
     col = math.max(0, math.floor((vim.o.columns - width) / 2) - 1),
     border = "single",
-    title = " My tools: " .. #modules .. " | Enter: open the file | q: close ",
+    title = " Help | Enter: open the file | q: close ",
   })
   vim.wo[g_float][0].cursorline = true
 
   -- Going to another window closes the list
   vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = function() vim.schedule(close) end })
 
-  require("keymaps").tools(buf, close, function()
+  require("keymaps").help(buf, close, function()
     local module = modules[vim.api.nvim_win_get_cursor(0)[1]]
     close()
     if vim.api.nvim_win_is_valid(previous) then
@@ -109,4 +110,4 @@ local function open()
   end)
 end
 
-vim.api.nvim_create_user_command("MyTools", open, {})
+vim.api.nvim_create_user_command("Help", open, {})

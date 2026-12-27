@@ -245,6 +245,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 | Key | What it does |
 | --- | --- |
 | `-` | Project tree, with the cursor on the current file. Edit it like text, and save with `:w` to create, rename, move, copy or delete files. `g?` lists its keys |
+| `F1` | List of the commands of this config (`:Help`) |
 | `Space s` | Search window |
 | `Space m` | Mark the line, or remove its mark (`:Marks` lists the bookmarks) |
 | `Space e` | Full error message |
@@ -255,7 +256,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 | `Ctrl+K Ctrl+D` | Format the file or the selection |
 | `Ctrl+K C`, `Ctrl+K U` | Comment, uncomment |
 
-All keys are in [lua/keymaps.lua](lua/keymaps.lua). `:Keymaps` lists them inside Neovim, together with the keys of plugins and Neovim itself. Press `/` there to filter the list. `:Buffers` lists the open buffers and searches their text. `:RecentFiles` lists the last used files, also after a restart. `:TreeFile` shows the folders and files of the project on the right, and `Space m` marks them there. `:MyTools` lists the modules that have a command, and what they do.
+All keys are in [lua/keymaps.lua](lua/keymaps.lua). `:Keymaps` lists them inside Neovim, together with the keys of plugins and Neovim itself. Press `/` there to filter the list. `:Buffers` lists the open buffers and searches their text. `:RecentFiles` lists the last used files, also after a restart. `:TreeFile` shows the folders and files of the project on the right, and `Space m` marks them there. `:Help` (or `F1`) lists the commands of this config, and what they do. The help of Neovim itself is still `:help`, with a small h.
 
 ## Update
 

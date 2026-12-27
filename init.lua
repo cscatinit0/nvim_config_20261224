@@ -104,5 +104,5 @@ require("recent_files")
 -- :TreeFile shows the folders and files of the project on the right (lua/tree_file.lua)
 require("tree_file")
 
--- :MyTools lists the modules that have a command (lua/my_tools.lua)
-require("my_tools")
+-- :Help lists the commands of this config (lua/help.lua)
+require("help")

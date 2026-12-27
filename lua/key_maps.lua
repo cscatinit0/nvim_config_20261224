@@ -47,7 +47,7 @@ local PLACES = {
   { "language server", function(a) Keymaps.lsp(a) end },
   { "error list",      function(a) Keymaps.errorList(a) end },
   { "projects list",   function(a) Keymaps.projects(a, doNothing, doNothing) end },
-  { "modules list",    function(a) Keymaps.tools(a, doNothing, doNothing) end },
+  { "commands list",   function(a) Keymaps.help(a, doNothing, doNothing) end },
   { "bookmarks",       function(a, b) Keymaps.bookmarks(a, b, 4, NO_ACTIONS) end },
   { "buffers window",  function(a, b) Keymaps.buffers(a, b, NO_ACTIONS) end },
   { "recent files",    function(a, b) Keymaps.recentFiles(a, b, NO_ACTIONS) end },

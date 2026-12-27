@@ -24,6 +24,7 @@ end
 
 -- ==================== Everywhere ====================
 map("n", "-", "<cmd>TreeFile<cr>", "Show the current file in the project tree")
+map({ "n", "x", "i" }, "<F1>", "<Esc><cmd>Help<cr>", "List of the commands of this config")
 map("n", "<leader>s", "<cmd>Search<cr>", "Search window")
 map("n", "<leader>m", function() require("bookmarks").toggle() end, "Mark the line, or remove its mark")
 map("n", "<leader>e", vim.diagnostic.open_float, "Full error message")
@@ -110,11 +111,11 @@ function Keymaps.projects(buf, close, open)
   map("n", "<CR>", open, "Open the project", opts)
 end
 
--- ==================== In the modules list (lua/my_tools.lua) ====================
+-- ==================== In the commands list (lua/help.lua) ====================
 ---@param buf integer
 ---@param close function
 ---@param open function
-function Keymaps.tools(buf, close, open)
+function Keymaps.help(buf, close, open)
   local opts = { buffer = buf, nowait = true }
   map("n", "q", close, "Close the list", opts)
   map("n", "<Esc>", close, "Close the list", opts)
