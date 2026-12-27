@@ -27,6 +27,7 @@
 --   dd, d      delete (d with selected lines); deleted files go to the Recycle Bin
 --   dd, then p move; yy, then p copy. On an open or a new folder, p puts it into that folder.
 --              Pasted where it was cut, it goes back to its old folder.
+--   v, then y  copy only the selected text of a name; V, then y copies the file
 --   u          undo, before saving
 -- In the marked files:
 --   Enter      open the file, or show the folder in the tree

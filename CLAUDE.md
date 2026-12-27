@@ -29,7 +29,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Window where a list opens its file | `lua/code_window.lua` |
 | Open buffers (`:Buffers`) | `lua/buffers.lua`; help and settings are in the first 29 lines; keys are in `lua/keymaps.lua` |
 | Recent files (`:RecentFiles`) | `lua/recent_files.lua`; help and settings are in the first 27 lines; keys are in `lua/keymaps.lua` |
-| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 55 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `findRoot` and `folderOf` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
+| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 57 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `findRoot` and `folderOf` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | List of our modules with a command (`:MyTools`) | `lua/my_tools.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |

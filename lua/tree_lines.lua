@@ -224,8 +224,13 @@ function TreeLines.takeLines(command)
   take(command, first, math.min(vim.fn.line("$"), first + vim.v.count1 - 1))
 end
 
+-- Part of one name, selected with v, is copied as text. All other selections take whole files.
 ---@param command string
 function TreeLines.takeSelection(command)
+  if command == "yank" and vim.fn.mode() == "v" and vim.fn.line("v") == vim.fn.line(".") then
+    vim.cmd('normal! "' .. vim.v.register .. "y")
+    return
+  end
   local lines = Utils.takeSelectedLines()
   take(command, lines.first, lines.last)
   if command == "yank" then
