@@ -6,8 +6,8 @@
 -- Space is the "leader" key that starts custom shortcuts
 vim.g.mapleader = " "
 
--- "g_own" has the line in this file for each key: g_own[buffer, or 0 for everywhere][text]
-local Keymaps = { g_own = {} }
+-- "state_own" has the line in this file for each key: state_own[buffer, or 0 for everywhere][text]
+local Keymaps = { state_own = {} }
 
 ---@param modes string|string[]
 ---@param key string
@@ -17,8 +17,8 @@ local Keymaps = { g_own = {} }
 local function map(modes, key, action, text, opts)
   opts = vim.tbl_extend("force", opts or {}, { desc = text })
   local buf = opts.buffer or 0
-  Keymaps.g_own[buf] = Keymaps.g_own[buf] or {}
-  Keymaps.g_own[buf][text] = Keymaps.g_own[buf][text] or debug.getinfo(2, "l").currentline
+  Keymaps.state_own[buf] = Keymaps.state_own[buf] or {}
+  Keymaps.state_own[buf][text] = Keymaps.state_own[buf][text] or debug.getinfo(2, "l").currentline
   vim.keymap.set(modes, key, action, opts)
 end
 
@@ -58,12 +58,12 @@ map("n", "<leader>t", "<cmd>botright 12split | terminal<cr>", "Terminal")
 map("t", "<Esc><Esc>", [[<C-\><C-n>]], "Leave typing mode in the terminal")
 
 -- Ctrl-k c: comment; Ctrl-k u: uncomment (Ctrl may stay held for the second key)
-local comment = require("comment")
+local Comment = require("comment")
 for _, key in ipairs({ "c", "<C-c>" }) do
-  map({ "n", "x" }, "<C-k>" .. key, function() comment(true) end, "Comment the lines")
+  map({ "n", "x" }, "<C-k>" .. key, function() Comment(true) end, "Comment the lines")
 end
 for _, key in ipairs({ "u", "<C-u>" }) do
-  map({ "n", "x" }, "<C-k>" .. key, function() comment(false) end, "Uncomment the lines")
+  map({ "n", "x" }, "<C-k>" .. key, function() Comment(false) end, "Uncomment the lines")
 end
 
 -- Ctrl-k Ctrl-d: format the file, or only the selection

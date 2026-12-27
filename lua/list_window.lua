@@ -15,12 +15,12 @@ local Utils = require("utils")
 ---@field onClose fun()
 
 ---@class ListWindow
----@field g_options ListWindowOptions
----@field g_targetWin integer The window the list was opened from, where files open.
----@field g_wins table<string, integer> The two parts: input, list.
----@field g_bufs table<string, integer>
----@field g_filterText string? The filter that the list shows now.
----@field g_isOpen boolean
+---@field state_options ListWindowOptions
+---@field state_targetWin integer The window the list was opened from, where files open.
+---@field state_wins table<string, integer> The two parts: input, list.
+---@field state_bufs table<string, integer>
+---@field state_filterText string? The filter that the list shows now.
+---@field state_isOpen boolean
 local ListWindow = {}
 ListWindow.__index = ListWindow
 
@@ -28,50 +28,50 @@ ListWindow.__index = ListWindow
 ---@return ListWindow
 function ListWindow.new(options)
   local result = setmetatable({}, ListWindow)
-  result.g_options = options
-  result.g_targetWin = require("code_window")()
-  result.g_wins = {}
-  result.g_bufs = {}
-  result.g_isOpen = false
+  result.state_options = options
+  result.state_targetWin = require("code_window")()
+  result.state_wins = {}
+  result.state_bufs = {}
+  result.state_isOpen = false
 
   return result
 end
 
 -- Show the lines that have all words of the filter
 function ListWindow:show()
-  local list, win = self.g_bufs.list, self.g_wins.list
-  self.g_filterText = Utils.firstLine(self.g_bufs.input)
-  local filter = Utils.parseFilter(self.g_filterText)
-  local lines = self.g_options.buildLines(filter)
+  local list, win = self.state_bufs.list, self.state_wins.list
+  self.state_filterText = Utils.firstLine(self.state_bufs.input)
+  local filter = Utils.parseFilter(self.state_filterText)
+  local lines = self.state_options.buildLines(filter)
   Utils.setLines(list, lines)
   vim.fn.clearmatches(win)
   Utils.highlightWords(win, filter)
   vim.api.nvim_win_set_cursor(win, { 1, 0 })
-  vim.api.nvim_win_set_config(win, { title = (" %s: %d "):format(self.g_options.title, #lines) })
+  vim.api.nvim_win_set_config(win, { title = (" %s: %d "):format(self.state_options.title, #lines) })
 end
 
 -- After fast typing, the list can still be behind the filter
 function ListWindow:update()
-  if Utils.firstLine(self.g_bufs.input) ~= self.g_filterText then
+  if Utils.firstLine(self.state_bufs.input) ~= self.state_filterText then
     self:show()
   end
 end
 
 function ListWindow:close()
-  if not self.g_isOpen then
+  if not self.state_isOpen then
     return
   end
-  self.g_isOpen = false
-  self.g_options.onClose()
-  Utils.closeWindows(self.g_wins, self.g_targetWin)
+  self.state_isOpen = false
+  self.state_options.onClose()
+  Utils.closeWindows(self.state_wins, self.state_targetWin)
 end
 
 -- After :q in one part, or after going to another window
 function ListWindow:closeAfterLeave()
-  if not self.g_isOpen then
+  if not self.state_isOpen then
     return
   end
-  local wins, current = self.g_wins, vim.api.nvim_get_current_win()
+  local wins, current = self.state_wins, vim.api.nvim_get_current_win()
   local areBothOpen = vim.api.nvim_win_is_valid(wins.input) and vim.api.nvim_win_is_valid(wins.list)
   if not areBothOpen or (current ~= wins.input and current ~= wins.list) then
     self:close()
@@ -81,7 +81,7 @@ end
 -- Number of the line with the cursor
 ---@return integer
 function ListWindow:line()
-  local result = vim.api.nvim_win_get_cursor(self.g_wins.list)[1]
+  local result = vim.api.nvim_win_get_cursor(self.state_wins.list)[1]
 
   return result
 end
@@ -89,30 +89,31 @@ end
 -- Go to this line, or to the last one when the list is shorter
 ---@param line integer
 function ListWindow:goToLine(line)
-  local last = vim.api.nvim_buf_line_count(self.g_bufs.list)
-  vim.api.nvim_win_set_cursor(self.g_wins.list, { math.min(line, last), 0 })
+  local last = vim.api.nvim_buf_line_count(self.state_bufs.list)
+  vim.api.nvim_win_set_cursor(self.state_wins.list, { math.min(line, last), 0 })
 end
 
 function ListWindow:focus()
-  vim.api.nvim_set_current_win(self.g_wins.list)
+  vim.api.nvim_set_current_win(self.state_wins.list)
 end
 
 -- The functions for the keys: those of every list, and those of this one
 ---@return table<string, function>
 function ListWindow:actions()
+  local result
   local shared = {
-    move = function(step) Utils.moveCursor(self.g_wins.list, step) end,
+    move = function(step) Utils.moveCursor(self.state_wins.list, step) end,
     movePage = function(step)
-      Utils.moveCursor(self.g_wins.list, step * vim.api.nvim_win_get_height(self.g_wins.list))
+      Utils.moveCursor(self.state_wins.list, step * vim.api.nvim_win_get_height(self.state_wins.list))
     end,
     close = function() self:close() end,
     goToList = function()
       self:update()
       self:focus()
     end,
-    goToFilter = function() Utils.typeIn(self.g_wins.input) end,
+    goToFilter = function() Utils.typeIn(self.state_wins.input) end,
   }
-  local result = vim.tbl_extend("error", shared, self.g_options.actions)
+  result = vim.tbl_extend("error", shared, self.state_options.actions)
 
   return result
 end
@@ -126,17 +127,17 @@ function ListWindow:createParts()
       buffer = buf,
       callback = function() vim.schedule(function() self:closeAfterLeave() end) end,
     })
-    self.g_bufs[name] = buf
+    self.state_bufs[name] = buf
   end
-  local input, list = self.g_bufs.input, self.g_bufs.list
+  local input, list = self.state_bufs.input, self.state_bufs.list
   Utils.stopInsertIn(list)
   Utils.onFilterChange(input, function() self:update() end)
-  self.g_options.setKeys(input, list, self:actions())
+  self.state_options.setKeys(input, list, self:actions())
 end
 
 function ListWindow:open()
-  local options = self.g_options
-  self.g_isOpen = true
+  local options = self.state_options
+  self.state_isOpen = true
   self:createParts()
 
   -- 4 lines go to the filter and the borders
@@ -150,11 +151,11 @@ function ListWindow:open()
   end
   row = math.max(0, row)
   local place = Utils.centerColumns(options.widthPart)
-  self.g_wins.input = Utils.openFloat(self.g_bufs.input, false, vim.tbl_extend("error", place,
+  self.state_wins.input = Utils.openFloat(self.state_bufs.input, false, vim.tbl_extend("error", place,
     { row = row, height = 1, border = Utils.BORDER_TOP, title = options.hint }))
-  self.g_wins.list = Utils.openFloat(self.g_bufs.list, true, vim.tbl_extend("error", place,
+  self.state_wins.list = Utils.openFloat(self.state_bufs.list, true, vim.tbl_extend("error", place,
     { row = row + 2, height = height, border = Utils.BORDER_BOTTOM, title = " " .. options.title .. " " }))
-  vim.wo[self.g_wins.list][0].cursorline = true
+  vim.wo[self.state_wins.list][0].cursorline = true
   self:show()
 end
 

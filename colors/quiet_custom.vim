@@ -119,185 +119,302 @@ hi! link @keyword.exception ControlFlow
 " Highlight groups cannot tell an if's brackets from any others, so this
 " scans the code. It only shows while ControlFlow is defined (this theme).
 lua << LUA
-local filetypes = { cs = true, c = true, cpp = true, java = true }
+local FILE_TYPES = { cs = true, c = true, cpp = true, java = true }
 local MAX_BYTES = 1024 * 1024 -- skip huge files
+local NAMESPACE = vim.api.nvim_create_namespace("control_flow")
 
 -- What may follow each keyword: p = "(", b = "{"
-local keywords = {
+local KEYWORDS = {
   ["if"] = "pb", ["for"] = "pb", ["foreach"] = "pb", ["while"] = "pb",
   ["switch"] = "pb", ["catch"] = "pb", ["try"] = "pb",
   ["else"] = "b", ["do"] = "b", ["finally"] = "b",
   ["case"] = "", ["break"] = "", ["continue"] = "", ["return"] = "",
   ["goto"] = "", ["throw"] = "",
 }
-local only = { foreach = "cs", finally = "cs java", ["goto"] = "cs c cpp" }
-local not_c = { try = true, catch = true, throw = true }
+local ONLY = { foreach = "cs", finally = "cs java", ["goto"] = "cs c cpp" }
+local NOT_C = { try = true, catch = true, throw = true }
 
-local function scan(text, ft, mark)
-  local pos, len = 1, #text
+-- Call "mark" with the start and end of each keyword and bracket to color, in increasing order
+---@param text string
+---@param fileType string
+---@param mark fun(first: integer, last: integer)
+local function scan(text, fileType, mark)
+  local length = #text
   local stack = {}
   local pending -- brackets the last keyword is still waiting for
-  local prev = "" -- previous token
+  local previous = "" -- previous token
+  local skipString
 
-  local function quoted(p, q) -- p is after the opening quote
-    while p <= len do
-      local c = text:sub(p, p)
-      if c == "\\" then p = p + 2
-      elseif c == q then return p + 1
-      elseif c == "\n" then return p
-      else p = p + 1 end
+  -- Return the position after a string; p is after the opening quote
+  ---@param p integer
+  ---@param quote string
+  ---@return integer
+  local function skipQuoted(p, quote)
+    local result
+
+    while not result do
+      local char = text:sub(p, p)
+      if char == "\\" then
+        p = p + 2
+      elseif char == quote then
+        result = p + 1
+      elseif char == "\n" or p > length then
+        result = p
+      else
+        p = p + 1
+      end
     end
-    return p
+
+    return result
   end
 
-  local skip_string
   -- Skip the code inside an interpolated string's { }; p is after the "{"
-  local function hole(p)
+  ---@param p integer
+  ---@return integer
+  local function skipHole(p)
+    local result
     local depth = 1
-    while p <= len do
-      local c = text:sub(p, p)
-      local after = skip_string(p)
-      if after then p = after
+
+    while not result do
+      local after = skipString(p)
+      local char = text:sub(p, p)
+      if p > length then
+        result = p
+      elseif after then
+        p = after
+      elseif char == "}" and depth == 1 then
+        result = p + 1
       else
-        if c == "{" then depth = depth + 1
-        elseif c == "}" then
+        if char == "{" then
+          depth = depth + 1
+        elseif char == "}" then
           depth = depth - 1
-          if depth == 0 then return p + 1 end
         end
         p = p + 1
       end
     end
-    return p
+
+    return result
+  end
+
+  -- Skip a string between three or more quotes; p is after the opening quotes
+  ---@param p integer
+  ---@param quotes string
+  ---@return integer
+  local function skipRaw(p, quotes)
+    local result
+
+    while not result do
+      local first, last = text:find(quotes, p, true)
+      if not first then
+        result = length + 1
+      elseif fileType == "java" and text:sub(first - 1, first - 1) == "\\" then
+        p = first + 1
+      else
+        result = text:match('^"*()', last + 1)
+      end
+    end
+
+    return result
+  end
+
+  -- Skip a C# string that starts with @ or $; p is after the opening quote
+  ---@param p integer
+  ---@param isVerbatim boolean
+  ---@param isInterpolated boolean
+  ---@return integer
+  local function skipPrefixed(p, isVerbatim, isInterpolated)
+    local result
+
+    while not result do
+      local char, two = text:sub(p, p), text:sub(p, p + 1)
+      if p > length then
+        result = p
+      elseif isVerbatim and two == '""' then
+        p = p + 2
+      elseif not isVerbatim and char == "\\" then
+        p = p + 2
+      elseif char == '"' then
+        result = p + 1
+      elseif char == "\n" and not isVerbatim then
+        result = p
+      elseif isInterpolated and two == "{{" then
+        p = p + 2
+      elseif isInterpolated and char == "{" then
+        p = skipHole(p + 1)
+      else
+        p = p + 1
+      end
+    end
+
+    return result
   end
 
   -- If a string or char starts at p, return the position after it
-  function skip_string(p)
-    if text:sub(p, p) == "'" then return quoted(p + 1, "'") end
-    if ft == "cpp" then
-      local delim, start = text:match('^R"([^%s()\\]*)%(()', p)
-      if delim then
-        local _, e = text:find(")" .. delim .. '"', start, true)
-        return (e or len) + 1
-      end
+  ---@param p integer
+  ---@return integer?
+  function skipString(p)
+    local result
+    local delimiter, rawStart
+    if fileType == "cpp" then
+      delimiter, rawStart = text:match('^R"([^%s()\\]*)%(()', p)
     end
-    local prefix, quotes, start = text:match('^([$@]*)("+)()', p)
-    if not quotes or (prefix ~= "" and ft ~= "cs") then return end
-    if #quotes >= 3 and (ft == "cs" or ft == "java") and not prefix:find("@") then
-      if ft == "java" then quotes = '"""' start = p + 3 end
-      while true do
-        local s, e = text:find(quotes, start, true)
-        if not s then return len + 1 end
-        if ft == "java" and text:sub(s - 1, s - 1) == "\\" then
-          start = s + 1
+
+    if text:sub(p, p) == "'" then
+      result = skipQuoted(p + 1, "'")
+    elseif delimiter then
+      local _, last = text:find(")" .. delimiter .. '"', rawStart, true)
+      result = (last or length) + 1
+    else
+      local prefix, quotes, start = text:match('^([$@]*)("+)()', p)
+      if quotes and (prefix == "" or fileType == "cs") then
+        local isVerbatim = prefix:find("@", 1, true) ~= nil
+        local isInterpolated = prefix:find("$", 1, true) ~= nil
+        if #quotes >= 3 and fileType == "java" then
+          result = skipRaw(p + 3, '"""')
+        elseif #quotes >= 3 and fileType == "cs" and not isVerbatim then
+          result = skipRaw(start, quotes)
+        elseif isVerbatim or isInterpolated then
+          result = skipPrefixed(p + #prefix + 1, isVerbatim, isInterpolated)
         else
-          return text:match('^"*()', e + 1)
+          result = skipQuoted(p + 1, '"')
         end
       end
     end
-    local verbatim, interp = prefix:find("@"), prefix:find("$", 1, true)
-    p = p + #prefix + 1
-    if not verbatim and not interp then return quoted(p, '"') end
-    while p <= len do
-      local c, two = text:sub(p, p), text:sub(p, p + 1)
-      if verbatim and two == '""' then p = p + 2
-      elseif not verbatim and c == "\\" then p = p + 2
-      elseif c == '"' then return p + 1
-      elseif c == "\n" and not verbatim then return p
-      elseif interp and two == "{{" then p = p + 2
-      elseif interp and c == "{" then p = hole(p + 1)
-      else p = p + 1 end
-    end
-    return p
+
+    return result
   end
 
-  while true do
-    pos = text:find("%S", pos)
-    if not pos then return end
-    local c, two = text:sub(pos, pos), text:sub(pos, pos + 1)
-    local after_string = skip_string(pos)
+  -- What may follow a word (see KEYWORDS), or nil when it is not a keyword here; p is after the word
+  ---@param word string
+  ---@param p integer
+  ---@return string?
+  local function followers(word, p)
+    local result = KEYWORDS[word]
+
+    if result and ONLY[word] and not (" " .. ONLY[word] .. " "):find(" " .. fileType .. " ", 1, true) then
+      result = nil
+    end
+    if fileType == "c" and NOT_C[word] then
+      result = nil
+    end
+    if fileType == "cs" and word == "when" then
+      if pending and pending.catch then
+        result = "p"
+      elseif not text:find("^%s*[=;,.)]", p) then
+        result = ""
+      end
+    elseif fileType == "cs" and word == "yield" then
+      if text:find("^%s+return%f[^%w_]", p) or text:find("^%s+break%f[^%w_]", p) then
+        result = ""
+      end
+    elseif word == "default" then
+      if previous == "goto" or text:find("^%s*:[^:]", p) or (fileType == "java" and text:find("^%s*%->", p)) then
+        result = ""
+      end
+    end
+    if previous == "." then
+      result = nil
+    end
+
+    return result
+  end
+
+  -- Mark a bracket that belongs to a keyword
+  ---@param char string
+  ---@param p integer
+  local function readBracket(char, p)
+    local following
+    if char == "(" or char == "{" then
+      local flow = pending and pending[char == "(" and "p" or "b"] and pending
+      if flow then
+        mark(p, p + 1)
+      end
+      stack[#stack + 1] = { char = char, flow = flow }
+    elseif char == ")" then
+      local top = stack[#stack]
+      if top and top.char == "(" then
+        stack[#stack] = nil
+        if top.flow then
+          mark(p, p + 1)
+          following = { b = true, catch = top.flow.catch }
+        end
+      end
+    elseif char == "}" then
+      while #stack > 0 and stack[#stack].char ~= "{" do
+        stack[#stack] = nil
+      end
+      local top = table.remove(stack)
+      if top and top.flow then
+        mark(p, p + 1)
+      end
+    end
+    pending, previous = following, char
+  end
+
+  local pos = text:find("%S")
+  while pos do
+    local char, two = text:sub(pos, pos), text:sub(pos, pos + 1)
+    local afterString = skipString(pos)
 
     if two == "//" then
-      pos = text:find("\n", pos, true) or len + 1
+      pos = text:find("\n", pos, true) or length + 1
     elseif two == "/*" then
-      local _, e = text:find("*/", pos + 2, true)
-      pos = (e or len) + 1
-    elseif c == "#" and ft ~= "java" then -- preprocessor line
+      local _, last = text:find("*/", pos + 2, true)
+      pos = (last or length) + 1
+    elseif char == "#" and fileType ~= "java" then -- preprocessor line
       repeat
-        local nl = text:find("\n", pos, true) or len + 1
-        local continued = ft ~= "cs" and text:sub(nl - 1, nl - 1) == "\\"
-        pos = nl + 1
-      until not continued or pos > len
-    elseif after_string then
-      pos, pending, prev = after_string, nil, "string"
-    elseif c:find("%d") then
-      pos = text:match(ft == "cpp" and "^[%w_']+()" or "^[%w_]+()", pos)
-      pending, prev = nil, "number"
-    elseif c:find("[%a_@\128-\255]") then
-      local word, e = text:match("^(@?[%w_\128-\255]*)()", pos)
-      local takes = keywords[word]
-      if takes and only[word] and not (" " .. only[word] .. " "):find(" " .. ft .. " ", 1, true) then takes = nil end
-      if ft == "c" and not_c[word] then takes = nil end
-      local when = false
-      if ft == "cs" and word == "when" then
-        when = pending and pending.catch
-        if when then takes = "p"
-        elseif not text:find("^%s*[=;,.)]", e) then takes = "" end
-      elseif ft == "cs" and word == "yield" then
-        if text:find("^%s+return%f[^%w_]", e) or text:find("^%s+break%f[^%w_]", e) then takes = "" end
-      elseif word == "default" then
-        if prev == "goto" or text:find("^%s*:[^:]", e) or (ft == "java" and text:find("^%s*%->", e)) then takes = "" end
-      end
-      if prev == "." then takes = nil end
+        local lineEnd = text:find("\n", pos, true) or length + 1
+        local isContinued = fileType ~= "cs" and text:sub(lineEnd - 1, lineEnd - 1) == "\\"
+        pos = lineEnd + 1
+      until not isContinued or pos > length
+    elseif afterString then
+      pos, pending, previous = afterString, nil, "string"
+    elseif char:find("%d") then
+      pos = text:match(fileType == "cpp" and "^[%w_']+()" or "^[%w_]+()", pos)
+      pending, previous = nil, "number"
+    elseif char:find("[%a_@\128-\255]") then
+      local word, after = text:match("^(@?[%w_\128-\255]*)()", pos)
+      local takes = followers(word, after)
       if takes then
-        mark(pos, e)
+        mark(pos, after)
         pending = { p = takes:find("p"), b = takes:find("b"), catch = word == "catch" }
-      elseif not (ft == "cpp" and word == "constexpr") then -- if constexpr (
+      elseif not (fileType == "cpp" and word == "constexpr") then -- if constexpr (
         pending = nil
       end
-      pos, prev = e, word
+      pos, previous = after, word
     else
-      local nxt
-      if c == "(" or c == "{" then
-        local flow = pending and pending[c == "(" and "p" or "b"] and pending
-        if flow then mark(pos, pos + 1) end
-        stack[#stack + 1] = { c = c, flow = flow }
-      elseif c == ")" then
-        local top = stack[#stack]
-        if top and top.c == "(" then
-          stack[#stack] = nil
-          if top.flow then
-            mark(pos, pos + 1)
-            nxt = { b = true, catch = top.flow.catch }
-          end
-        end
-      elseif c == "}" then
-        while #stack > 0 and stack[#stack].c ~= "{" do stack[#stack] = nil end
-        local top = table.remove(stack)
-        if top and top.flow then mark(pos, pos + 1) end
-      end
-      pos, pending, prev = pos + 1, nxt, c
+      readBracket(char, pos)
+      pos = pos + 1
     end
+    pos = text:find("%S", pos)
   end
 end
 
-local ns = vim.api.nvim_create_namespace("control_flow")
-
+-- Color the keywords and brackets of a buffer again
+---@param buf integer
 local function refresh(buf)
-  if not vim.api.nvim_buf_is_loaded(buf) then return end
-  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-  local ft = vim.bo[buf].filetype
-  if not filetypes[ft] then return end
+  if not vim.api.nvim_buf_is_loaded(buf) then
+    return
+  end
+  vim.api.nvim_buf_clear_namespace(buf, NAMESPACE, 0, -1)
+  local fileType = vim.bo[buf].filetype
+  if not FILE_TYPES[fileType] then
+    return
+  end
   local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-  if #text > MAX_BYTES then return end
-  local row, line_start = 0, 1
-  local nl = text:find("\n", 1, true)
-  scan(text, ft, function(s, e) -- called in increasing order
-    while nl and nl < s do
-      row, line_start = row + 1, nl + 1
-      nl = text:find("\n", line_start, true)
+  if #text > MAX_BYTES then
+    return
+  end
+  local row, lineStart = 0, 1
+  local lineEnd = text:find("\n", 1, true)
+  scan(text, fileType, function(first, last)
+    while lineEnd and lineEnd < first do
+      row, lineStart = row + 1, lineEnd + 1
+      lineEnd = text:find("\n", lineStart, true)
     end
-    vim.api.nvim_buf_set_extmark(buf, ns, row, s - line_start, {
-      end_col = e - line_start,
+    vim.api.nvim_buf_set_extmark(buf, NAMESPACE, row, first - lineStart, {
+      end_col = last - lineStart,
       hl_group = "ControlFlow",
       priority = 200, -- above language server colors (125)
       undo_restore = false,
@@ -306,26 +423,34 @@ local function refresh(buf)
 end
 
 -- Survives re-running :colorscheme, so buffers are only attached once
-local state = _G._control_flow or { attached = {}, queued = {} }
-_G._control_flow = state
-state.refresh = refresh
+local g_state = _G._control_flow or { attached = {}, queued = {} }
+_G._control_flow = g_state
+g_state.refresh = refresh
 
+-- Refresh a buffer soon, and only once for several changes
+---@param buf integer
 local function queue(buf)
-  if state.queued[buf] then return end
-  state.queued[buf] = true
+  if g_state.queued[buf] then
+    return
+  end
+  g_state.queued[buf] = true
   vim.schedule(function()
-    state.queued[buf] = nil
-    state.refresh(buf)
+    g_state.queued[buf] = nil
+    g_state.refresh(buf)
   end)
 end
 
+-- Refresh a buffer now and after each change
+---@param buf integer
 local function attach(buf)
-  if not vim.api.nvim_buf_is_loaded(buf) then return end
-  if filetypes[vim.bo[buf].filetype] and not state.attached[buf] then
-    state.attached[buf] = vim.api.nvim_buf_attach(buf, false, {
+  if not vim.api.nvim_buf_is_loaded(buf) then
+    return
+  end
+  if FILE_TYPES[vim.bo[buf].filetype] and not g_state.attached[buf] then
+    g_state.attached[buf] = vim.api.nvim_buf_attach(buf, false, {
       on_lines = function() queue(buf) end,
       on_reload = function() queue(buf) end,
-      on_detach = function() state.attached[buf] = nil end,
+      on_detach = function() g_state.attached[buf] = nil end,
     })
   end
   queue(buf)
@@ -335,7 +460,9 @@ vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("control_flow", { clear = true }),
   callback = function(ev) attach(ev.buf) end,
 })
-for _, buf in ipairs(vim.api.nvim_list_bufs()) do attach(buf) end
+for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+  attach(buf)
+end
 LUA
 
 hi! link Added Normal

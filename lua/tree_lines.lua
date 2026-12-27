@@ -10,10 +10,10 @@ local Result = require("result")
 local Utils = require("utils")
 
 local TreeLines = {
-  g_openSign = "▾ ",
-  g_closedSign = "▸ ",   -- lua/tree_file.lua sets these
-  g_known = {},                           -- id -> path, name and isDir. Ids are never used again.
-  g_base = {},                            -- id -> id of its folder, before edits. lua/tree_file.lua sets it.
+  state_openSign = "▾ ",
+  state_closedSign = "▸ ",   -- lua/tree_file.lua sets these
+  state_known = {},                           -- id -> path, name and isDir. Ids are never used again.
+  state_base = {},                            -- id -> id of its folder, before edits. lua/tree_file.lua sets it.
 }
 local g_lastId = 0
 local g_cut   -- the last deleted lines and their place, to paste them back unchanged
@@ -27,7 +27,7 @@ function TreeLines.newId(path, name, isDir)
   local result
   g_lastId = g_lastId + 1
   local id = ("%d-%06d"):format(vim.fn.getpid(), g_lastId)   -- one width, so all lines scroll sideways alike
-  TreeLines.g_known[id] = { path = path, name = name, isDir = isDir }
+  TreeLines.state_known[id] = { path = path, name = name, isDir = isDir }
   result = id
 
   return result
@@ -50,8 +50,8 @@ end
 function TreeLines.format(id, level, isOpen, name, pasted)
   local result
   local sign = "  "
-  if TreeLines.g_known[id].isDir then
-    sign = isOpen and TreeLines.g_openSign or TreeLines.g_closedSign
+  if TreeLines.state_known[id].isDir then
+    sign = isOpen and TreeLines.state_openSign or TreeLines.state_closedSign
   end
   result = "/" .. id .. (pasted and "*" or " ") .. indent(level) .. sign .. name
 
@@ -68,13 +68,13 @@ function TreeLines.parse(text)
   local id, mark = text:match("^/(%d+%-%d+)([ *])")
   local rest = id and text:sub(#id + 3) or text
   local spaces, after = rest:match("^( *)(.*)$")
-  local known = TreeLines.g_known[id]
+  local known = TreeLines.state_known[id]
   local line = { id = id, pasted = mark == "*", broken = text:find("^/") and not known }
   local before = #text - #after
   if known and known.isDir then
-    for _, sign in ipairs({ TreeLines.g_openSign, TreeLines.g_closedSign }) do
+    for _, sign in ipairs({ TreeLines.state_openSign, TreeLines.state_closedSign }) do
       if vim.startswith(after, sign) then
-        line.isOpen = sign == TreeLines.g_openSign
+        line.isOpen = sign == TreeLines.state_openSign
         line.start, line.name = before + #sign, after:sub(#sign + 1)
         line.level = math.max(0, math.floor((#spaces - 1) / 2))
       end
@@ -262,7 +262,7 @@ local function hasDeleted(lines)
       there[id] = true
     end
   end
-  for id, folder in pairs(TreeLines.g_base) do
+  for id, folder in pairs(TreeLines.state_base) do
     if open[folder] and not there[id] then
       result = true
       break
@@ -286,7 +286,7 @@ local function linesAt(level, lines)
   local newFolder   -- level of the new folder that the next lines belong to
   for _, text in ipairs(lines) do
     local line = TreeLines.parse(text)
-    local known = TreeLines.g_known[line.id]
+    local known = TreeLines.state_known[line.id]
     if line.broken then
       -- As a new line, it would become an empty file
       problem = problem or "These lines are from another Neovim, or from before a restart. Copy them again here"

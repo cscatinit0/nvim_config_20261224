@@ -36,6 +36,7 @@ end
 ---@param name string
 ---@return Result # value: string, the name
 local function checkName(name)
+  local result
   local problem
   for part in (name:gsub("/$", "") .. "/"):gmatch("([^/]*)/") do
     if part == "" or part == "." or part == ".." then
@@ -51,7 +52,6 @@ local function checkName(name)
       break
     end
   end
-  local result
   if problem then
     result = Result.failure(Result.ErrorCode.InvalidInput, problem)
   else
@@ -116,6 +116,7 @@ end
 ---@param base table<string, string>
 ---@return Result # value: table<string, table[]>, the lines of each id
 local function placeLines(top, lines, known, base)
+  local result
   local state = {
     known = known,
     base = base,
@@ -123,7 +124,7 @@ local function placeLines(top, lines, known, base)
     places = {},               -- id -> its lines
     seen = {},
   }
-  local result = Result.success(state.places, "Found the place of all lines.")
+  result = Result.success(state.places, "Found the place of all lines.")
   for number, line in ipairs(lines) do
     if line.broken or line.id or line.name ~= "" then
       local placed = placeLine(line, state)
@@ -166,6 +167,7 @@ end
 ---@param places table<string, table>
 ---@return Result # value: table[], the changes
 local function listChanges(top, lines, known, base, places)
+  local result
   local changes = {}
   local problem
   local main = chooseMain(places, known, base)
@@ -193,7 +195,6 @@ local function listChanges(top, lines, known, base, places)
       table.insert(changes, { kind = "delete", from = known[id].path })
     end
   end
-  local result
   if problem then
     result = Result.failure(Result.ErrorCode.InvalidInput, problem)
   else
@@ -220,13 +221,14 @@ end
 ---@param changes table[]
 ---@return Result # value: table[], the changes
 local function checkFiles(changes)
+  local result
   local left = {}   -- paths that get free
   for _, change in ipairs(changes) do
     if change.kind == "move" or change.kind == "delete" then
       left[Utils.keyOf(change.from)] = true
     end
   end
-  local result = Result.success(changes, "The changes can be made.")
+  result = Result.success(changes, "The changes can be made.")
   for _, change in ipairs(changes) do
     if change.to and exists(change.to) and not getsFree(change.to, left) then
       result = Result.failure(Result.ErrorCode.InvalidInput, change.to .. " exists already")
@@ -250,8 +252,9 @@ local KIND_ORDER = { create = 1, move = 2, copy = 3, delete = 4 }
 ---@param base table<string, string>
 ---@return Result # value: table[], the changes
 function FileChanges.plan(root, lines, known, base)
+  local result
   local top = { id = "", path = root, isOpen = true }
-  local result = placeLines(top, lines, known, base)
+  result = placeLines(top, lines, known, base)
   if result.isSuccess then
     result = listChanges(top, lines, known, base, result.value)
   end
@@ -288,6 +291,7 @@ foreach ($path in $env:NVIM_TRASH -split "`n") {
     [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin')
   }
 }]]
+  ---@param list string[]
   local function run(list)
     local result = vim.system({ "powershell", "-NoProfile", "-NonInteractive", "-Command", script },
       { env = { NVIM_TRASH = table.concat(list, "\n") }, text = true }):wait()
@@ -422,10 +426,12 @@ end
 ---@param temp string
 ---@param undo function[]
 local function runChanges(groups, temp, undo)
+  ---@param path string
   local function makeFolder(path)
     check(vim.uv.fs_mkdir(path, FOLDER_MODE))
     table.insert(undo, function() vim.uv.fs_rmdir(path) end)
   end
+  ---@param path string
   local function makeParents(path)
     local folder = vim.fs.dirname(path)
     if not exists(folder) then
@@ -433,6 +439,8 @@ local function runChanges(groups, temp, undo)
       makeFolder(folder)
     end
   end
+  ---@param from string
+  ---@param to string
   local function moveWithUndo(from, to)
     move(from, to)
     table.insert(undo, function() move(to, from) end)

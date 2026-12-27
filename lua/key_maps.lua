@@ -40,7 +40,8 @@ local g_rows = {}   -- all keys
 local g_shown = {}  -- the keys in the list
 
 -- Keys that exist only in some windows. Each function sets them in the given buffers.
-local doNothing = function() end
+local function doNothing()
+end
 local NO_ACTIONS = setmetatable({}, { __index = function() return doNothing end })
 local PLACES = {
   { "language server", function(a) Keymaps.lsp(a) end },
@@ -123,6 +124,7 @@ end
 -- Neovim's help has a table of all built-in keys for each mode, in doc/index.txt
 ---@return table[]
 local function readBuiltIn()
+  local result
   local file = vim.env.VIMRUNTIME .. "/doc/index.txt"
   if vim.fn.filereadable(file) == 0 then
     Utils.warn("Built-in keys are missing, because this file was not found: " .. file)
@@ -145,7 +147,7 @@ local function readBuiltIn()
     item.raw = sameForm((item.key:gsub("CTRL%-<(%w+)>", "<C-%1>"):gsub("CTRL%-(%S)", "<C-%1>"):gsub(" ", "")))
     item.key = readable((item.key:gsub("CTRL%-", "Ctrl-")))
   end
-  local result = vim.tbl_filter(function(item)
+  result = vim.tbl_filter(function(item)
     return not (item.text:find("^not used") or item.text:find("^reserved") or item.text == '"')
   end, items)
 
@@ -155,8 +157,9 @@ end
 -- The built-in keys, read when :Keymaps opens the first time
 ---@return table[]
 local function builtInKeys()
+  local result
   g_builtIn = g_builtIn or readBuiltIn()
-  local result = g_builtIn
+  result = g_builtIn
 
   return result
 end
@@ -165,6 +168,7 @@ end
 ---@param item table
 ---@return { name: string, file: string?, line: integer? }
 local function origin(item)
+  local result
   local file, line
   if item.callback then
     local info = debug.getinfo(item.callback, "S")
@@ -183,7 +187,7 @@ local function origin(item)
   if file and vim.fn.filereadable(file) == 0 then
     file = nil
   end
-  local result = { name = name or "other", file = file, line = line }
+  result = { name = name or "other", file = file, line = line }
 
   return result
 end
@@ -196,6 +200,8 @@ local function collect(mode)
   local used = {}   -- the text of the key that works, for each mode and key
 
   -- Add a key, or only one more mode to a key that is listed already
+  ---@param row table
+  ---@param keyMode string
   local function add(row, keyMode)
     local id = table.concat({ row.group, row.place, row.raw, row.text }, "\n")
     if not byId[id] then
@@ -215,11 +221,15 @@ local function collect(mode)
 
   -- Add the maps of one mode. "buf" is their buffer, or 0 for all buffers.
   -- "place" is the number of a closed window in "places", when the maps belong to one.
+  ---@param maps table[]
+  ---@param keyMode string
+  ---@param buf integer
+  ---@param place integer?
   local function addMaps(maps, keyMode, buf, place)
     for _, item in ipairs(maps) do
       local raw = vim.fn.keytrans(item.lhsraw)
       local slot = keyMode .. raw
-      local line = item.desc and (Keymaps.g_own[buf] or {})[item.desc]
+      local line = item.desc and (Keymaps.state_own[buf] or {})[item.desc]
       local text = item.desc or ""
       if item.rhs and (text == "" or text:find("^:help")) then
         text = vim.trim(item.rhs .. "  " .. text)
@@ -276,7 +286,7 @@ local function collect(mode)
         addMaps(vim.api.nvim_buf_get_keymap(buf, keyMode), keyMode, buf, i)
       end
       vim.api.nvim_buf_delete(buf, { force = true })
-      Keymaps.g_own[buf] = nil
+      Keymaps.state_own[buf] = nil
     end
   end
 
@@ -294,12 +304,15 @@ local function collect(mode)
     row.order = row.order or (row.group == 1 or row.group == 3) and row.line or row.number
   end
   table.sort(result, function(a, b)
+    local isBefore = a.number < b.number
     for _, field in ipairs({ "group", "otherMode", "order", "raw" }) do
       if a[field] ~= b[field] then
-        return a[field] < b[field]
+        isBefore = a[field] < b[field]
+        break
       end
     end
-    return a.number < b.number
+
+    return isBefore
   end)
 
   return result
@@ -308,6 +321,9 @@ end
 -- Write each key as one line, in columns
 ---@param rows table[]
 local function writeLines(rows)
+  ---@param text string
+  ---@param width integer
+  ---@return string
   local function pad(text, width)
     local result = text .. (" "):rep(width - vim.fn.strdisplaywidth(text)) .. "  "
 

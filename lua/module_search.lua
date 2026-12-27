@@ -218,8 +218,8 @@ end
 ---@param originals table<string, string>
 ---@return table[]
 local function rank(rows, phrase, ignoreCase, originals)
-  local chars = vim.fn.split(fold(ignoreCase and lower(phrase) or phrase), [[\zs]])
   local result = {}
+  local chars = vim.fn.split(fold(ignoreCase and lower(phrase) or phrase), [[\zs]])
   for i, row in ipairs(rows) do
     local source, line, text = row:match("^(.-)\t(%d+)\t(.*)$")
     if source then
@@ -371,13 +371,14 @@ end
 ---@param list integer[]
 ---@return string
 local function readBuffers(list)
+  local result
   local rows = {}
   for _, buf in ipairs(list) do
     for i, line in ipairs(Utils.bufferLines(buf)) do
       rows[#rows + 1] = buf .. "\t" .. i .. "\t" .. line
     end
   end
-  local result = table.concat(rows, "\n")
+  result = table.concat(rows, "\n")
 
   return result
 end
@@ -390,6 +391,7 @@ end
 local function startFzf(phrase, ignoreCase, done)
   local result
   local output, count, finished = {}, 0, false
+  ---@param message string?
   local function finish(message)
     if finished then
       return
@@ -465,6 +467,10 @@ local function startRg(dir, phrase, ignoreCase, fzf, prepare)
     end
     table.insert(letters, (char:gsub(ARABIC, LETTER_CLASS)))
   end
+  ---@param sort string
+  ---@param onData fun(data: string?)
+  ---@param onExit function?
+  ---@return vim.SystemObj
   local function run(sort, onData, onExit)
     local result = vim.system({ "rg", "--sort=" .. sort, "--no-config", "--no-messages", "--hidden", "--glob=!.git",
       "--no-require-git", "--color=never", "--no-heading", "--with-filename", "--line-number", "--path-separator=/",
@@ -657,6 +663,7 @@ local function startRegex(phrase, mode, dir, rows, done)
   -- rg writes at most 3 lines of JSON per match, so this is enough for MAX_RESULTS
   local limit = MAX_RESULTS * 3
   local id = g_searchId
+  ---@param sort string
   local function run(sort)
     local output, count, rg = {}, 0, nil
     rg = vim.system(vim.list_extend({ command[1], "--sort=" .. sort }, command, 2), {
@@ -701,8 +708,9 @@ end
 -- The phrase without \c or \C at its end, and the number of the case mode
 ---@return { text: string, mode: integer }
 local function readPhrase()
+  local result
   local phrase = Utils.firstLine(g_bufs.input)
-  local result = { text = phrase, mode = g_caseMode }
+  result = { text = phrase, mode = g_caseMode }
   local text, flag = phrase:match("^(.*)\\([cC])$")
   -- In a regex, \\c is a backslash and a c
   if text and not (g_regex and #text:match("\\*$") % 2 == 1) then
@@ -755,6 +763,8 @@ local function search()
   -- Only a phrase with look-alike letters needs folded rows
   local folding = phrase:gsub(ARABIC, LETTER_CLASS) ~= phrase
   local originals = {}
+  ---@param rows string
+  ---@return string
   local function prepare(rows)
     local result = folding and foldRows(rows, originals) or rows
 
@@ -766,6 +776,7 @@ local function search()
       return
     end
     if g_regex then
+      ---@param rows string?
       local function start(rows)
         if id ~= g_searchId then
           return
@@ -794,6 +805,7 @@ local function search()
       show(rank(rows, phrase, ignoreCase, originals), message or "Nothing found", dir)
     end)
     g_jobs = { fzf }
+    ---@param rows string
     local function send(rows)
       if g_jobs[1] ~= fzf then
         return   -- a newer search has started

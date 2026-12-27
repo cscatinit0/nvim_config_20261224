@@ -110,8 +110,9 @@ end
 ---@param path string
 ---@return string
 local function storeOf(path)
+  local result
   local dir = vim.fs.dirname(path)
-  local result = g_stores[dir]
+  result = g_stores[dir]
   if not result and vim.fn.isdirectory(dir) == 0 then
     result = findOldStore(path).value
   end
@@ -334,8 +335,9 @@ end
 ---@param lines string[]
 ---@return Result # value: table[], the bookmarks
 local function parseLines(lines)
+  local result
   local marks = {}
-  local result = Result.success(marks, "Read the lines of the list.")
+  result = Result.success(marks, "Read the lines of the list.")
   for i, text in ipairs(lines) do
     if vim.trim(text) ~= "" then
       local mark = parse(text, g_view.base)
@@ -354,11 +356,12 @@ end
 ---@param edited table[]
 ---@return table[]
 local function mergeEdited(edited)
+  local result = {}
   local wasShown = {}
   for _, mark in ipairs(g_view.shown) do
     wasShown[mark] = true
   end
-  local result, used = {}, 0
+  local used = 0
   if #g_view.shown == 0 then
     vim.list_extend(result, edited)
   end

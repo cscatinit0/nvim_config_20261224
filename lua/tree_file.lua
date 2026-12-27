@@ -58,7 +58,7 @@ local g_newestFirst = false  -- at the start; gs changes it until Neovim closes
 local Result = require("result")
 local TreeLines = require("tree_lines")   -- the lines of the tree, and the keys that edit them
 local Utils = require("utils")
-TreeLines.g_openSign, TreeLines.g_closedSign = OPEN_SIGN, CLOSED_SIGN
+TreeLines.state_openSign, TreeLines.state_closedSign = OPEN_SIGN, CLOSED_SIGN
 local g_expanded = {}   -- full paths of the open folders, kept while Neovim runs
 local NAMESPACE = vim.api.nvim_create_namespace("tree_file")
 local g_view            -- the open window: see open()
@@ -81,6 +81,8 @@ local function buildTree(output)
   local tree = { children = {} }
   local folders = {}   -- path -> folder
 
+  ---@param path string?
+  ---@return table
   local function folderAt(path)
     local result
 
@@ -105,6 +107,7 @@ local function buildTree(output)
   end
 
   -- Folders first, then by name. childrenOf() sorts by time.
+  ---@param folder table
   local function sort(folder)
     for _, item in ipairs(folder.children) do
       item.key = (item.children and "0" or "1") .. vim.fn.tolower(item.name)
@@ -260,6 +263,9 @@ local function places()
   local marks = math.max(1, math.min(#g_view.marks, MAX_MARKS, math.floor(free / 3)))
   local width = math.max(MIN_WIDTH, math.floor(vim.o.columns * WIDTH_PART))
   width = math.max(1, math.min(width, vim.o.columns - 2))
+  ---@param row integer
+  ---@param height integer
+  ---@return table
   local function place(row, height)
     local result = { relative = "editor", row = row, col = vim.o.columns - width - 2, width = width, height = height }
 
@@ -349,6 +355,8 @@ end
 ---@param ignoreCase boolean
 local function find(words, ignoreCase)
   g_view.found, g_view.count = {}, 0
+  ---@param folder table
+  ---@return boolean
   local function check(folder)
     local result = false
     for _, item in ipairs(folder.children) do
@@ -414,7 +422,7 @@ end
 -- Write the visible lines of the tree. This drops edits that are not saved.
 local function draw()
   g_view.shown, g_view.items, g_view.base = {}, {}, {}
-  TreeLines.g_base = g_view.base
+  TreeLines.state_base = g_view.base
   local list = g_view.bufs.list
   local undolevels = vim.bo[list].undolevels
   vim.bo[list].modifiable = true
@@ -573,7 +581,7 @@ local function openEditedFolder(item, number)
     end
   end
   local isPlanned = count == 1
-      and require("file_changes").plan(g_view.root, lines, TreeLines.g_known, g_view.base).isSuccess
+      and require("file_changes").plan(g_view.root, lines, TreeLines.state_known, g_view.base).isSuccess
   if not isPlanned or line.path ~= fullPath(item.path) then
     Utils.warn("Save the tree with :w before you open this folder")
     return
@@ -761,6 +769,9 @@ end
 ---@param changes table[]
 ---@return string
 local function describe(changes)
+  local result
+  ---@param path string
+  ---@return string
   local function short(path)
     local result = vim.startswith(path, g_view.start) and path:sub(#g_view.start + 1) or path
 
@@ -785,7 +796,7 @@ local function describe(changes)
   if deletes > 0 then
     table.insert(lines, deletes .. " to the " .. (Utils.IS_WINDOWS and "Recycle Bin" or "trash"))
   end
-  local result = table.concat(lines, "\n")
+  result = table.concat(lines, "\n")
 
   return result
 end
@@ -811,7 +822,7 @@ end
 ---@param files table
 ---@param changes table[]
 local function followMoves(files, changes)
-  for _, file in pairs(TreeLines.g_known) do
+  for _, file in pairs(TreeLines.state_known) do
     local new = files.newPath(changes, file.path)
     if new.isSuccess then
       file.path, file.name = new.value, vim.fs.basename(new.value)
@@ -843,7 +854,7 @@ end
 local function save()
   local files = require("file_changes")
   local lines = parsedLines()
-  local plan = files.plan(g_view.root, lines, TreeLines.g_known, g_view.base)
+  local plan = files.plan(g_view.root, lines, TreeLines.state_known, g_view.base)
   if not plan.isSuccess then
     Utils.warn(plan.message)
     return

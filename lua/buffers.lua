@@ -127,6 +127,7 @@ end
 ---@param filter Filter
 ---@return string[]
 local function buildLines(filter)
+  local result
   g_shown = {}
   local width = 0
   for _, row in ipairs(g_rows) do
@@ -136,7 +137,7 @@ local function buildLines(filter)
       width = math.max(width, math.min(MAX_NAME, vim.fn.strdisplaywidth(row.name)))
     end
   end
-  local result = vim.tbl_map(function(item)
+  result = vim.tbl_map(function(item)
     local line = item.row.flags .. " " .. item.row.name
     if item.line > 0 then
       local text = vim.trim((item.row.lines[item.line]:gsub("%c", " ")))
@@ -187,7 +188,7 @@ end
 local function openBuffer()
   g_window:update()
   local item = selected()
-  local win = g_window.g_targetWin
+  local win = g_window.state_targetWin
   if not item.isSuccess then
     warnNotSelected(item)
   elseif not vim.api.nvim_win_is_valid(win) then
@@ -206,7 +207,7 @@ local function openRight()
     return
   end
   -- The next split goes to the right of the last one
-  local left = g_splitWin and vim.api.nvim_win_is_valid(g_splitWin) and g_splitWin or g_window.g_targetWin
+  local left = g_splitWin and vim.api.nvim_win_is_valid(g_splitWin) and g_splitWin or g_window.state_targetWin
   local split = Utils.openSplit(item.value.row.buf, left, "right")
   if split.isSuccess then
     g_splitWin = split.value
@@ -294,7 +295,7 @@ local function closeSelected()
       table.insert(stillOpen, item.row.name .. " (" .. closed.message .. ")")
     end
   end
-  g_rows = readBuffers(vim.api.nvim_win_get_buf(g_window.g_targetWin))
+  g_rows = readBuffers(vim.api.nvim_win_get_buf(g_window.state_targetWin))
   g_window:show()
   g_window:goToLine(lines.first)
   if #stillOpen > 0 then
@@ -318,7 +319,7 @@ local function open()
     buildLines = buildLines,
     onClose = function() g_window, g_rows, g_shown, g_splitWin = nil, {}, {}, nil end,
   })
-  g_rows = readBuffers(vim.api.nvim_win_get_buf(g_window.g_targetWin))
+  g_rows = readBuffers(vim.api.nvim_win_get_buf(g_window.state_targetWin))
   g_window:open()
 end
 

@@ -25,6 +25,8 @@ local function align(info)
 
   result = vim.tbl_map(function(row)
     local result
+    ---@param column integer
+    ---@return string
     local function space(column)
       local result = (" "):rep(widths[column] - vim.fn.strdisplaywidth(row[column]))
 

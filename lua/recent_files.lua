@@ -82,11 +82,12 @@ end
 ---@param removed string[]
 ---@return string[]
 local function without(paths, removed)
+  local result
   local keys = {}
   for _, path in ipairs(removed) do
     keys[Utils.keyOf(path)] = true
   end
-  local result = vim.tbl_filter(function(path) return not keys[Utils.keyOf(path)] end, paths)
+  result = vim.tbl_filter(function(path) return not keys[Utils.keyOf(path)] end, paths)
 
   return result
 end
@@ -155,11 +156,11 @@ local function openFile()
   if not buf.isSuccess then
     return
   end
-  if not vim.api.nvim_win_is_valid(g_window.g_targetWin) then
+  if not vim.api.nvim_win_is_valid(g_window.state_targetWin) then
     Utils.warn("The window for the file is closed")
     return
   end
-  Utils.showBuffer(g_window.g_targetWin, buf.value)
+  Utils.showBuffer(g_window.state_targetWin, buf.value)
   add(buf.value)   -- the cursor doesn't go there, so BufEnter doesn't add it
 end
 
@@ -170,7 +171,7 @@ local function openRight()
     return
   end
   -- The next split goes to the right of the last one
-  local left = g_splitWin and vim.api.nvim_win_is_valid(g_splitWin) and g_splitWin or g_window.g_targetWin
+  local left = g_splitWin and vim.api.nvim_win_is_valid(g_splitWin) and g_splitWin or g_window.state_targetWin
   local split = Utils.openSplit(buf.value, left, "right")
   if split.isSuccess then
     g_splitWin = split.value

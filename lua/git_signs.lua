@@ -37,6 +37,8 @@ local function draw(buf)
     return
   end
 
+  ---@param line integer
+  ---@param name string
   local function mark(line, name)
     vim.api.nvim_buf_set_extmark(buf, NAMESPACE, line - 1, 0,
       { sign_text = MARKS[name][1], sign_hl_group = name })

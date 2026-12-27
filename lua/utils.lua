@@ -71,8 +71,9 @@ end
 ---@param folder string
 ---@return boolean
 function Utils.isInside(path, folder)
+  local result
   local start = folder:gsub("/$", "") .. "/"
-  local result = Utils.isSamePath(path:sub(1, #start), start)
+  result = Utils.isSamePath(path:sub(1, #start), start)
 
   return result
 end
@@ -161,8 +162,9 @@ end
 -- First and last line of the selection, or the current line twice
 ---@return { first: integer, last: integer }
 function Utils.selectedLines()
+  local result
   local start, cursor = vim.fn.line("v"), vim.fn.line(".")
-  local result = { first = math.min(start, cursor), last = math.max(start, cursor) }
+  result = { first = math.min(start, cursor), last = math.max(start, cursor) }
 
   return result
 end
@@ -184,8 +186,9 @@ end
 ---@param part number
 ---@return { width: integer, col: integer }
 function Utils.centerColumns(part)
+  local result
   local width = math.max(1, math.floor(vim.o.columns * part) - 2)
-  local result = { width = width, col = math.floor((vim.o.columns - width) / 2) - 1 }
+  result = { width = width, col = math.floor((vim.o.columns - width) / 2) - 1 }
 
   return result
 end
@@ -354,6 +357,7 @@ end
 ---@param selected integer
 ---@return string[]
 function Utils.scopeLines(scopes, selected)
+  local result
   local top, middle, bottom = "", "", ""
   for i, scope in ipairs(scopes) do
     local label = " " .. i .. " - " .. scope.name .. " "
@@ -367,7 +371,7 @@ function Utils.scopeLines(scopes, selected)
       top, middle, bottom = top .. blank, middle .. " " .. label .. " ", bottom .. blank
     end
   end
-  local result = { top, middle, bottom }
+  result = { top, middle, bottom }
 
   return result
 end

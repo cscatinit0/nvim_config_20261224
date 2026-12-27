@@ -35,11 +35,12 @@ Utils.keepColors(setColor)
 -- Read the list. Create the file if it is missing.
 ---@return string[]
 local function readList()
+  local result
   if vim.fn.filereadable(LIST_FILE) == 0 then
     vim.fn.mkdir(MAIN_FOLDER, "p")
     vim.fn.writefile({}, LIST_FILE, "a")   -- "a" never erases an existing file
   end
-  local result = vim.fn.readfile(LIST_FILE)
+  result = vim.fn.readfile(LIST_FILE)
 
   return result
 end
@@ -291,8 +292,9 @@ end
 ---@param project table
 ---@return string
 local function folder(project)
+  local result
   local name = Utils.normalize(project.path):gsub("/$", ""):match("[^/]+$") or "root"
-  local result = MAIN_FOLDER .. "/" .. name:gsub(":", "") .. "_" .. project.id
+  result = MAIN_FOLDER .. "/" .. name:gsub(":", "") .. "_" .. project.id
   if vim.fn.isdirectory(result) == 0 then
     local old = findFolder(project.id)
     if old.isSuccess and not vim.uv.fs_rename(old.value, result) then
