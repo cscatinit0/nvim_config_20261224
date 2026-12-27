@@ -9,7 +9,7 @@
 -- In the tree (most keys are those of oil.nvim, and g? lists them all):
 --   Enter      open the file, or open and close the folder; the tree stays open
 --   Ctrl-s, Ctrl-h, Ctrl-t   open the file in a split on the right, a split below, a new tab
---   -          go to the folder above
+--   -          go to the folder above; at the top level, show the tree of the folder above
 --   _          show the current directory of Neovim
 --   `          make the folder at the cursor the current directory (g~ only for this tab)
 --   gx         open the file with its program in the system
@@ -894,6 +894,21 @@ end
 -- ==================== More keys ====================
 
 local function goToParent()
+-- Show the tree of the folder above, with the cursor on the folder that was open
+local function openAbove()
+  local old = g_view.root
+  local above = vim.fs.dirname(old)
+  if above == old then
+    print("This is the top folder")
+    return
+  end
+  g_view.open(above)   -- with unsaved edits, this only warns
+  if g_view.root ~= old then
+    g_view.goTo = old:sub(#g_view.start + 1)
+    reveal(g_view.goTo)
+  end
+end
+
   local number = vim.api.nvim_win_get_cursor(0)[1]
   local level = TreeLines.parseAt(number).level
   while number > 1 and level > 0 and TreeLines.parseAt(number).level >= level do
@@ -902,6 +917,8 @@ local function goToParent()
   if level > 0 then
     vim.api.nvim_win_set_cursor(0, { number, 0 })
   end
+  else
+    openAbove()
 end
 
 -- Make the folder at the cursor, or the folder of the file, the current directory
