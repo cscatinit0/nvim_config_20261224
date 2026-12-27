@@ -894,7 +894,6 @@ end
 
 -- ==================== More keys ====================
 
-local function goToParent()
 -- Show the tree of the folder above, with the cursor on the folder that was open
 local function openAbove()
   local old = g_view.root
@@ -910,6 +909,7 @@ local function openAbove()
   end
 end
 
+local function goToParent()
   local number = vim.api.nvim_win_get_cursor(0)[1]
   local level = TreeLines.parseAt(number).level
   while number > 1 and level > 0 and TreeLines.parseAt(number).level >= level do
@@ -917,9 +917,9 @@ end
   end
   if level > 0 then
     vim.api.nvim_win_set_cursor(0, { number, 0 })
-  end
   else
     openAbove()
+  end
 end
 
 -- Make the folder at the cursor, or the folder of the file, the current directory
