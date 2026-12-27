@@ -2,7 +2,9 @@
 
 ## Variable names
 
-Prefix file-level variables and object state fields with `g_` followed by a camelCase name, such as `g_selectedMap` or `self.g_selectedMap`. Keep variables inside functions, and parameters, in camelCase without the prefix.
+Prefix file-level variables  with `g_` followed by a camelCase name, such as `g_selectedMap`.
+Prefix object state fields with `state_` followed by a camelCase name, such as `self.state_selectedMap`.
+Keep variables inside functions, and parameters, in camelCase without the prefix.
 
 Declare every variable and helper function with `local`. Lua makes undeclared names global, so a missing `local` leaks state between files.
 
@@ -190,19 +192,19 @@ MapView.__index = MapView
 ---@param refreshAsync async fun()
 function MapView.new(selectedMap, refreshAsync)
     local result = setmetatable({}, MapView)
-    result.g_selectedMap = selectedMap
-    result.g_refreshAsync = refreshAsync
+    result.state_selectedMap = selectedMap
+    result.state_refreshAsync = refreshAsync
 
     return result
 end
 
 function MapView:clearSelection()
-    self.g_selectedMap = nil
+    self.state_selectedMap = nil
 end
 
 ---@async
 function MapView:clearSelectionAsync()
     self:clearSelection()
-    self.g_refreshAsync()
+    self.state_refreshAsync()
 end
 ```
