@@ -334,7 +334,7 @@ local function writeLines(rows)
     local text = row.text:gsub("%c", " ")
     row.show = pad(row.key, 20) .. pad(table.concat(names, " "), 22) .. pad(row.place, 15) .. text
     row.search = row.show .. " " .. row.raw   -- so <C-k> is found too
-    row.searchLower = vim.fn.tolower(row.search)
+    row.searchLower = Utils.lower(row.search)
   end
 end
 

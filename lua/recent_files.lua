@@ -123,7 +123,7 @@ local function buildLines(filter)
   g_shown = {}
   for _, path in ipairs(g_paths) do
     local line = Utils.toSystemPath(vim.fn.fnamemodify(path, ":~:."))
-    if Utils.hasWords(filter.ignoreCase and vim.fn.tolower(line) or line, filter.words) then
+    if Utils.hasWords(filter.ignoreCase and Utils.lower(line) or line, filter.words) then
       table.insert(g_shown, path)
       table.insert(result, " " .. line)
     end

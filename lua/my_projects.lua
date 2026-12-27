@@ -172,7 +172,7 @@ end
 ---@param b string
 ---@return boolean
 local function samePath(a, b)
-  local result = vim.fn.tolower(a) == vim.fn.tolower(b)
+  local result = Utils.lower(a) == Utils.lower(b)
 
   return result
 end
@@ -243,7 +243,7 @@ local function add(root, toTop)
   root = clean(root)
   for _, line in ipairs(old) do
     local item = parse(line)
-    local key = vim.fn.tolower(item.path)
+    local key = Utils.lower(item.path)
     if item.path ~= "" and item.path ~= "." .. SEPARATOR and not seen[key] then
       seen[key] = true
       if samePath(item.path, root) then

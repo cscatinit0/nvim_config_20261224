@@ -432,7 +432,7 @@ local function show()
   for _, mark in ipairs(g_view.all) do
     if mark.path and (folder and Utils.isInside(mark.path, folder) or isFile[Utils.keyOf(mark.path)]) then
       local line = format(mark, g_view.base)
-      if Utils.hasWords(filter.ignoreCase and vim.fn.tolower(line) or line, filter.words) then
+      if Utils.hasWords(filter.ignoreCase and Utils.lower(line) or line, filter.words) then
         table.insert(shown, mark)
         table.insert(lines, line)
       end

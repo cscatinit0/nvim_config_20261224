@@ -23,6 +23,20 @@ function Utils.keepColors(setColors)
   vim.api.nvim_create_autocmd("ColorScheme", { callback = setColors })
 end
 
+-- Lower case. Much faster than tolower() for plain ASCII text, which most paths are.
+---@param text string
+---@return string
+function Utils.lower(text)
+  local result
+  if text:find("[\128-\255]") then
+    result = vim.fn.tolower(text)
+  else
+    result = text:lower()
+  end
+
+  return result
+end
+
 -- ==================== Paths ====================
 
 -- "/" as separator. A name with "$" or "~" stays as it is.
@@ -52,7 +66,7 @@ end
 function Utils.keyOf(path)
   local result = path
   if Utils.IS_WINDOWS then
-    result = vim.fn.tolower(path)
+    result = Utils.lower(path)
   end
 
   return result
@@ -320,7 +334,7 @@ end
 function Utils.parseFilter(text)
   local result = {
     words = vim.split(text, "%s+", { trimempty = true }),
-    ignoreCase = text == vim.fn.tolower(text),
+    ignoreCase = text == Utils.lower(text),
   }
 
   return result

@@ -74,7 +74,7 @@ local function readBuffers(current)
       buf = info.bufnr,
       file = info.name,
       name = name,
-      nameLower = vim.fn.tolower(name),
+      nameLower = Utils.lower(name),
       flags = (isCurrent and ">" or " ") .. (info.changed == 1 and "+" or " "),
     })
   end
@@ -91,7 +91,7 @@ local function readText(row)
   -- A zero byte is a line break here, which would change the line numbers
   row.lines = vim.tbl_map(function(line) return (line:gsub("\n", " ")) end, Utils.bufferLines(row.buf))
   row.text = table.concat(row.lines, "\n")
-  row.textLower = vim.fn.tolower(row.text)
+  row.textLower = Utils.lower(row.text)
   row.linesLower = vim.split(row.textLower, "\n", { plain = true })
 end
 

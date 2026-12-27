@@ -116,7 +116,7 @@ local function buildTree(output)
   ---@param folder table
   local function sort(folder)
     for _, item in ipairs(folder.children) do
-      item.key = (item.children and "0" or "1") .. vim.fn.tolower(item.name)
+      item.key = (item.children and "0" or "1") .. Utils.lower(item.name)
       if item.children then
         sort(item)
       end
@@ -162,7 +162,7 @@ local function addEmptyFolders(folder)
       end
       if empty then
         local item = { name = name, path = (folder.path and folder.path .. "/" or "") .. name, children = {} }
-        item.key = "0" .. vim.fn.tolower(name)
+        item.key = "0" .. Utils.lower(name)
         local at = 1
         while folder.children[at] and folder.children[at].key < item.key do
           at = at + 1
@@ -397,7 +397,7 @@ local function find(words, ignoreCase)
   local function check(folder)
     local result = false
     for _, item in ipairs(folder.children) do
-      local path = ignoreCase and vim.fn.tolower(item.path) or item.path
+      local path = ignoreCase and Utils.lower(item.path) or item.path
       local found = Utils.hasWords(path, words)
       if not item.children and found then
         g_view.count = g_view.count + 1

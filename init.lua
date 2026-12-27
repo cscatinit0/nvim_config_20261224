@@ -1,3 +1,6 @@
+-- Keep the compiled Lua files in a cache, which makes the start faster. Must be first.
+vim.loader.enable()
+
 -- Editor options
 vim.o.number      = true                    -- show line numbers
 vim.o.cursorline  = true                    -- highlight the line the cursor is on
@@ -19,7 +22,15 @@ vim.o.completeopt = "menuone,noselect,popup"
 -- On Windows, :terminal and :! use PowerShell: version 7 (pwsh) when it is installed, else the one of Windows.
 -- The values come from :help shell-powershell. Your PowerShell profile loads only in :terminal.
 if vim.fn.has("win32") == 1 then
-  local hasPwsh = vim.fn.executable("pwsh") == 1
+  -- Look in the PATH folders first, because executable() is slow. It is still needed when nothing is found there.
+  local hasPwsh = false
+  for folder in vim.env.PATH:gmatch("[^;]+") do
+    if vim.uv.fs_stat(folder .. "/pwsh.exe") then
+      hasPwsh = true
+      break
+    end
+  end
+  hasPwsh = hasPwsh or vim.fn.executable("pwsh") == 1
   local shellFlags = "-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command "
     .. "[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();"
     .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
