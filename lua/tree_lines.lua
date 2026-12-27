@@ -1,5 +1,5 @@
 -- Text of the project tree, and the keys that edit it like normal text.
--- Loaded by lua/tree_file.lua. The keys are in lua/keymaps.lua.
+-- Loaded by lua/explorer.lua. The keys are in lua/keymaps.lua.
 --
 -- A line is: /id, spaces, the sign of a folder, the name. The id is hidden in the window. It says
 -- which file the line is, also after the line was moved, copied or got another name.
@@ -11,9 +11,9 @@ local Utils = require("utils")
 
 local TreeLines = {
   state_openSign = "▾ ",
-  state_closedSign = "▸ ",   -- lua/tree_file.lua sets these
+  state_closedSign = "▸ ",   -- lua/explorer.lua sets these
   state_known = {},                           -- id -> path, name and isDir. Ids are never used again.
-  state_base = {},                            -- id -> id of its folder, before edits. lua/tree_file.lua sets it.
+  state_base = {},                            -- id -> id of its folder, before edits. lua/explorer.lua sets it.
 }
 local g_lastId = 0
 local g_cut   -- the last deleted lines and their place, to paste them back unchanged

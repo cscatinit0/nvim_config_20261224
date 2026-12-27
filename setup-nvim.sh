@@ -110,7 +110,7 @@ if [ "$manager" = apt-get ]; then as_root apt-get update; fi
 # -----------------------------------------------------------------------------
 # Step 2: Install Git, ripgrep and fzf
 # Neovim's built-in plugin manager uses Git to download plugins.
-# The search window (lua/module_search.lua) uses ripgrep and fzf, the project tree (lua/tree_file.lua) ripgrep.
+# The search window (lua/module_search.lua) uses ripgrep and fzf, the project tree (lua/explorer.lua) ripgrep.
 # Neovim shares the desktop clipboard through xclip (X11) or wl-clipboard (Wayland).
 # -----------------------------------------------------------------------------
 step 'Step 2: Git, ripgrep, fzf and clipboard'

@@ -23,7 +23,7 @@ local function map(modes, key, action, text, opts)
 end
 
 -- ==================== Everywhere ====================
-map("n", "-", "<cmd>TreeFile<cr>", "Show the current file in the project tree")
+map("n", "-", "<cmd>Explorer<cr>", "Show the current file in the project tree")
 map({ "n", "x", "i" }, "<F1>", "<Esc><cmd>Help<cr>", "List of the commands of this config")
 map("n", "<leader>s", "<cmd>Search<cr>", "Search window")
 map("n", "<leader>m", function() require("bookmarks").toggle() end, "Mark the line, or remove its mark")
@@ -47,8 +47,8 @@ vim.api.nvim_create_autocmd("FileType", {
   callback = function(ev) Keymaps.errorList(ev.buf) end,
 })
 
--- Ctrl-[ Ctrl-s: show the current file in the project tree (lua/tree_file.lua). WezTerm sends û for Ctrl-[
-map("n", "û<C-s>", "<cmd>TreeFile<cr>", "Show the current file in the project tree (Ctrl-[ Ctrl-S in WezTerm)")
+-- Ctrl-[ Ctrl-s: show the current file in the project tree (lua/explorer.lua). WezTerm sends û for Ctrl-[
+map("n", "û<C-s>", "<cmd>Explorer<cr>", "Show the current file in the project tree (Ctrl-[ Ctrl-S in WezTerm)")
 
 -- Neovim maps K to hover info when a language server starts, but only if K has no map.
 -- This one keeps Vim's own K. Hover info is on Ctrl-k Ctrl-i.
@@ -199,13 +199,13 @@ function Keymaps.recentFiles(input, list, run)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
--- ==================== In the project tree (lua/tree_file.lua) ====================
+-- ==================== In the project tree (lua/explorer.lua) ====================
 -- "run" holds the functions of that window
 ---@param input integer
 ---@param marks integer
 ---@param list integer
 ---@param run table<string, any>
-function Keymaps.treeFile(input, marks, list, run)
+function Keymaps.explorer(input, marks, list, run)
   local both = { "n", "i" }
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
@@ -263,6 +263,8 @@ function Keymaps.treeFile(input, marks, list, run)
     opts = { buffer = buf, nowait = true }
     map("n", "<leader>m", run.toggleMark, "Mark the file or folder, or remove its mark", opts)
     map("n", "/", run.goToFilter, "Go to the filter", opts)
+    map("n", "<lt>", function() run.changeWidth(-vim.v.count1) end, "Make the window narrower", opts)
+    map("n", ">", function() run.changeWidth(vim.v.count1) end, "Make the window wider", opts)
     map("n", "q", run.close, "Close the window", opts)
     map("n", "<Esc>", run.close, "Close the window", opts)
   end

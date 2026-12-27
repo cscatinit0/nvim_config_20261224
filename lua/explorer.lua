@@ -1,10 +1,10 @@
 -- Project tree: the folders and files of the project on the right, with a filter.
--- Loaded by require("tree_file") in init.lua. The keys are in lua/keymaps.lua.
+-- Loaded by require("explorer") in init.lua. The keys are in lua/keymaps.lua.
 -- Needs rg (ripgrep).
 --
 -- ======================= HOW TO USE =========================
--- Ctrl-[ Ctrl-s, - or :TreeFile   open the tree on the right, with the cursor on the current file
--- :TreeFile folder               open the tree at this folder
+-- Ctrl-[ Ctrl-s, - or :Explorer   open the tree on the right, with the cursor on the current file
+-- :Explorer folder               open the tree at this folder
 --
 -- In the tree (most keys are those of oil.nvim, and g? lists them all):
 --   Enter      open the file, or open and close the folder; the tree stays open
@@ -19,6 +19,7 @@
 --   Alt-1      go to the marked files, above the tree (Tab too)
 --   g.         show or hide hidden files
 --   /          go to the filter
+--   <, >       make the window narrower or wider; 3> takes 3 steps. The width is saved.
 --   q, Esc, Ctrl-c   close the tree
 --   Ctrl-w Ctrl-w    go to the next window and back; the tree stays open
 -- Edit the tree like text, then save it with :w. It shows the changes and asks first:
@@ -46,8 +47,10 @@
 -- ============================================================
 
 -- ==================== EDIT SETTINGS HERE ====================
-local WIDTH_PART = 0.3     -- part of the screen the window covers
-local MIN_WIDTH = 36
+local WIDTH_PART = 0.3     -- part of the screen the window covers, until < or > changes the width
+local MIN_WIDTH = 36       -- also until then
+local MIN_SAVED_WIDTH = 20 -- < stops here
+local WIDTH_STEP = 4       -- columns for each < or >
 local MAX_MARKS = 8        -- height of the marked files; more of them scroll
 local MAX_CHANGES = 20     -- changes to show before saving
 local OPEN_SIGN = "▾ "     -- before the name of an open folder
@@ -61,7 +64,9 @@ local TreeLines = require("tree_lines")   -- the lines of the tree, and the keys
 local Utils = require("utils")
 TreeLines.state_openSign, TreeLines.state_closedSign = OPEN_SIGN, CLOSED_SIGN
 local g_expanded = {}   -- full paths of the open folders, kept while Neovim runs
-local NAMESPACE = vim.api.nvim_create_namespace("tree_file")
+local NAMESPACE = vim.api.nvim_create_namespace("explorer")
+local STATE_FOLDER = vim.fs.normalize(vim.fn.stdpath("state"))
+local WIDTH_FILE = STATE_FOLDER .. "/explorer_width.txt"
 local g_view            -- the open window: see open()
 
 -- ==================== The tree ====================
@@ -253,6 +258,23 @@ end
 
 -- ==================== The window ====================
 
+-- The width that < and > saved, or nil
+---@return integer?
+local function readWidth()
+  local result = tonumber((Utils.readLines(WIDTH_FILE)[1] or ""):match("^%d+$"))
+
+  return result
+end
+
+-- Width of the window, but never wider than the screen
+---@return integer
+local function currentWidth()
+  local result = g_view.width or math.max(MIN_WIDTH, math.floor(vim.o.columns * WIDTH_PART))
+  result = math.max(1, math.min(result, vim.o.columns - 2))
+
+  return result
+end
+
 -- Place of each part: from the tab line to the status line, on the right
 ---@return table<string, vim.api.keyset.win_config>
 local function places()
@@ -262,8 +284,7 @@ local function places()
   local statusLine = vim.o.laststatus > 0 and 1 or 0
   local free = vim.o.lines - vim.o.cmdheight - statusLine - top - 5   -- 5 lines are the filter and the borders
   local marks = math.max(1, math.min(#g_view.marks, MAX_MARKS, math.floor(free / 3)))
-  local width = math.max(MIN_WIDTH, math.floor(vim.o.columns * WIDTH_PART))
-  width = math.max(1, math.min(width, vim.o.columns - 2))
+  local width = currentWidth()
   ---@param row integer
   ---@param height integer
   ---@return table
@@ -279,6 +300,23 @@ local function places()
   }
 
   return result
+end
+
+-- Move the parts to their places, after the size of something changed
+local function placeParts()
+  for name, place in pairs(places()) do
+    vim.api.nvim_win_set_config(g_view.wins[name], place)
+  end
+end
+
+-- Make the window wider, or narrower with a step below 0. All projects share the saved width.
+---@param steps integer
+local function changeWidth(steps)
+  local width = math.max(MIN_SAVED_WIDTH, currentWidth() + steps * WIDTH_STEP)
+  g_view.width = math.min(width, vim.o.columns - 2)
+  placeParts()
+  vim.fn.mkdir(STATE_FOLDER, "p")
+  vim.fn.writefile({ tostring(g_view.width) }, WIDTH_FILE)
 end
 
 ---@param buf integer
@@ -345,9 +383,7 @@ local function showMarks()
     setSign(buf, line)
   end
   drawSigns()
-  for name, place in pairs(places()) do
-    vim.api.nvim_win_set_config(g_view.wins[name], place)
-  end
+  placeParts()
   vim.api.nvim_win_set_config(g_view.wins.marks, { title = (" Alt-1 | Marked: %d | Space m, dd "):format(#g_view.marks) })
 end
 
@@ -974,7 +1010,7 @@ local function createParts()
   local input, marks, list = g_view.bufs.input, g_view.bufs.marks, g_view.bufs.list
   vim.bo[list].modifiable = false   -- until the files are there
   vim.bo[list].buftype = "acwrite"   -- :w runs save(), and :q warns about unsaved edits
-  vim.api.nvim_buf_set_name(list, "treefile://list")
+  vim.api.nvim_buf_set_name(list, "explorer://list")
   vim.b[list].no_word_highlight = true   -- for lua/word_highlight.lua
   vim.api.nvim_create_autocmd("BufWriteCmd", { buffer = list, callback = save })
   vim.api.nvim_create_autocmd("BufReadCmd", {   -- :e! drops the edits
@@ -1000,9 +1036,7 @@ local function createParts()
       if g_view ~= this then
         result = true
       else
-        for name, place in pairs(places()) do
-          vim.api.nvim_win_set_config(g_view.wins[name], place)
-        end
+        placeParts()
         result = nil
       end
 
@@ -1021,7 +1055,7 @@ local function createParts()
 
   Utils.onFilterChange(input, update)
 
-  require("keymaps").treeFile(input, marks, list, {
+  require("keymaps").explorer(input, marks, list, {
     select = selectItem,
     parent = goToParent,
     showDirectory = function() this.open(vim.fn.getcwd()) end,
@@ -1040,6 +1074,7 @@ local function createParts()
       end
     end,
     move = function(step) Utils.moveCursor(g_view.wins.list, step) end,
+    changeWidth = changeWidth,
     close = closeSaved,
     toggleHidden = toggleHidden,
     goToList = function()
@@ -1073,7 +1108,7 @@ local function open(folder)
     close()   -- open it again, for the file and the project of this window
   end
   if vim.fn.executable("rg") == 0 then
-    Utils.warn(":TreeFile needs rg (ripgrep)")
+    Utils.warn(":Explorer needs rg (ripgrep)")
     return
   end
   if folder and vim.fn.isdirectory(folder) == 0 then
@@ -1093,6 +1128,7 @@ local function open(folder)
     start = root:gsub("/$", "") .. "/",      -- what all paths in the tree start with
     project = project.value,                -- nil outside a project
     marksFile = marksFolder .. "/MarkedFiles.txt",
+    width = readWidth(),                    -- nil until < or > changes it
     marks = {},                             -- the marked files and folders
     tree = nil,                             -- all folders and files, after rg is done
     current = nil,                          -- path of the current file in the project
@@ -1130,7 +1166,7 @@ local function open(folder)
   loadFiles()
 end
 
-vim.api.nvim_create_user_command("TreeFile", function(command)
+vim.api.nvim_create_user_command("Explorer", function(command)
   open(command.args ~= "" and command.args or nil)
 end, { nargs = "?", complete = "dir" })
 

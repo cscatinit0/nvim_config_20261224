@@ -51,7 +51,7 @@ local PLACES = {
   { "bookmarks",       function(a, b) Keymaps.bookmarks(a, b, 4, NO_ACTIONS) end },
   { "buffers window",  function(a, b) Keymaps.buffers(a, b, NO_ACTIONS) end },
   { "recent files",    function(a, b) Keymaps.recentFiles(a, b, NO_ACTIONS) end },
-  { "project tree",    function(a, b, c) Keymaps.treeFile(a, b, c, NO_ACTIONS) end },
+  { "project tree",    function(a, b, c) Keymaps.explorer(a, b, c, NO_ACTIONS) end },
   { "search window",   function(a, b) Keymaps.search(a, b, 5, NO_ACTIONS) end },
   { "keymaps window",  function(a, b) Keymaps.keyMaps(a, b, NO_ACTIONS) end },
 }

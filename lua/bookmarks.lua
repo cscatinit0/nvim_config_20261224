@@ -672,5 +672,5 @@ vim.api.nvim_create_autocmd("BufWritePost", {
 })
 vim.api.nvim_create_user_command("Marks", open, {})
 
--- lua/keymaps.lua uses toggle for Space m, lua/tree_file.lua uses the others for its marks
+-- lua/keymaps.lua uses toggle for Space m, lua/explorer.lua uses the others for its marks
 return { toggle = toggle, sign = SIGN, noProject = NO_PROJECT }

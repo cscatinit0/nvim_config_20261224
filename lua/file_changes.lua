@@ -1,5 +1,5 @@
 -- Creates, renames, moves, copies and deletes files after the project tree was edited.
--- Loaded by lua/tree_file.lua, when you save the tree.
+-- Loaded by lua/explorer.lua, when you save the tree.
 -- Deleted files go to the Recycle Bin, or to the trash on Linux.
 --
 -- plan() compares the lines with the files, and changes nothing. apply() makes the changes.

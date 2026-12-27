@@ -899,7 +899,7 @@ local function openResult()
   end
   if item.path and vim.fn.isdirectory(item.path) == 1 then
     hide()
-    require("tree_file").open(item.path)
+    require("explorer").open(item.path)
     return
   end
   local buf = item.buf

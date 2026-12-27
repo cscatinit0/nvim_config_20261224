@@ -413,7 +413,7 @@ local function showProjects()
     end
     -- "hide" keeps unsaved changes of the file that was in this window
     vim.cmd("hide edit " .. vim.fn.fnameescape(path))
-    require("tree_file").open(path)
+    require("explorer").open(path)
   end)
 end
 
@@ -428,5 +428,5 @@ vim.api.nvim_create_autocmd("BufRead", {
 vim.api.nvim_create_user_command("AddMyProject", addProject, {})
 vim.api.nvim_create_user_command("MyProjects", showProjects, {})
 
--- lua/module_search.lua and lua/tree_file.lua use findRoot, lua/bookmarks.lua uses all of them
+-- lua/module_search.lua and lua/explorer.lua use findRoot, lua/bookmarks.lua uses all of them
 return { findRoot = findRoot, folderOf = folderOf, list = list, mainFolder = MAIN_FOLDER }

@@ -37,7 +37,7 @@ end
 -- All custom keys (lua/keymaps.lua)
 local Keymaps = require("keymaps")
 
--- Folders open in the project tree (lua/tree_file.lua), not in the file explorer of Neovim
+-- Folders open in the project tree (lua/explorer.lua), not in the file explorer of Neovim
 vim.g.loaded_netrwPlugin = 1
 vim.g.loaded_netrw = 1
 
@@ -101,8 +101,8 @@ require("buffers")
 -- :RecentFiles lists the last used files, also after a restart (lua/recent_files.lua)
 require("recent_files")
 
--- :TreeFile shows the folders and files of the project on the right (lua/tree_file.lua)
-require("tree_file")
+-- :Explorer shows the folders and files of the project on the right (lua/explorer.lua)
+require("explorer")
 
 -- :Help lists the commands of this config (lua/help.lua)
 require("help")

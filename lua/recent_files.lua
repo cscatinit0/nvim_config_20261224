@@ -40,7 +40,7 @@ local g_splitWin      -- the last split that "s" opened
 
 -- ==================== The saved list ====================
 
--- Not for addresses such as treefile://, and not for files of Git, such as a commit message
+-- Not for addresses such as explorer://, and not for files of Git, such as a commit message
 ---@param path string
 ---@return boolean
 local function isWanted(path)

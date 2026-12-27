@@ -22,14 +22,14 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Outcome of a function that can fail | `lua/result.lua` |
 | Window with a filter and a list (`:Buffers`, `:RecentFiles`, `:Keymaps`) | `lua/list_window.lua` |
 | Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 82 lines; keys are in `lua/keymaps.lua`. Project scope only: also `findRoot` in `lua/my_projects.lua` |
-| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` and `lua/tree_file.lua` use its `findRoot`, `lua/bookmarks.lua` and `lua/tree_file.lua` also its `folderOf`, and `lua/bookmarks.lua` its `list` |
+| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` and `lua/explorer.lua` use its `findRoot`, `lua/bookmarks.lua` and `lua/explorer.lua` also its `folderOf`, and `lua/bookmarks.lua` its `list` |
 | Bookmarks (`Space m`, `:Marks`) | `lua/bookmarks.lua`; help and settings are in the first 33 lines; keys are in `lua/keymaps.lua`. Project folders in `~/MyProjects`: also `lua/my_projects.lua` |
 | List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
-| Edit files in the project tree (create, rename, move, copy, delete) | `lua/tree_lines.lua` (text of the lines, editing keys), `lua/file_changes.lua` (plan, apply, trash), and `save` in `lua/tree_file.lua` |
+| Edit files in the project tree (create, rename, move, copy, delete) | `lua/tree_lines.lua` (text of the lines, editing keys), `lua/file_changes.lua` (plan, apply, trash), and `save` in `lua/explorer.lua` |
 | Window where a list opens its file | `lua/code_window.lua` |
 | Open buffers (`:Buffers`) | `lua/buffers.lua`; help and settings are in the first 29 lines; keys are in `lua/keymaps.lua` |
 | Recent files (`:RecentFiles`) | `lua/recent_files.lua`; help and settings are in the first 27 lines; keys are in `lua/keymaps.lua` |
-| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 57 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `findRoot` and `folderOf` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
+| Project tree (`:Explorer`) | `lua/explorer.lua`; help and settings are in the first 60 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `findRoot` and `folderOf` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | List of our commands (`:Help`, `F1`) | `lua/help.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
@@ -55,7 +55,7 @@ When you add, rename or remove a file, update this map.
 | --- | --- |
 | Neovim 0.12+ | `vim.pack`, `roslyn.nvim` |
 | Git | `vim.pack`, `lua/git_signs.lua` |
-| `rg` | `lua/module_search.lua`, `lua/tree_file.lua` |
+| `rg` | `lua/module_search.lua`, `lua/explorer.lua` |
 | `fzf` | `lua/module_search.lua` |
 | .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
 | `lua-language-server` | `lua/lua_lsp.lua` |
