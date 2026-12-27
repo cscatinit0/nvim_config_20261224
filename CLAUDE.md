@@ -5,7 +5,7 @@ Goals: minimal, super fast, efficient. Prefer Neovim built-ins, and don't add a 
 
 ## File map
 
-Find your task here and read only the files in its row. Every module in `lua/` stands alone unless the row names a second file.
+Find your task here and read only the files in its row. Every module in `lua/` stands alone unless the row names a second file. Most modules also use `lua/utils.lua` and `lua/result.lua`; read those only when you change a call to them.
 
 | Task | Read |
 | --- | --- |
@@ -17,15 +17,19 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | C# / Razor language server | `lua/csharp_lsp.lua` |
 | Lua language server | `lua/lua_lsp.lua` |
 | Format style of the Lua files here | `.editorconfig` |
-| Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 78 lines; keys are in `lua/keymaps.lua`. Project scope only: also `find_root` in `lua/my_projects.lua` |
-| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` and `lua/tree_file.lua` use its `find_root`, `lua/bookmarks.lua` and `lua/tree_file.lua` also its `folder_of`, and `lua/bookmarks.lua` its `list` |
+| Coding style of the Lua files here (names, returns, `Result`) | `CodeStyle.lua.md` |
+| Functions that several modules use (messages, paths, buffers, windows, filters) | `lua/utils.lua` |
+| Outcome of a function that can fail | `lua/result.lua` |
+| Window with a filter and a list (`:Buffers`, `:RecentFiles`, `:Keymaps`) | `lua/list_window.lua` |
+| Search window (`Space s`, `:Search`) | `lua/module_search.lua`; help, settings and scopes are in the first 82 lines; keys are in `lua/keymaps.lua`. Project scope only: also `findRoot` in `lua/my_projects.lua` |
+| Recent projects (`:MyProjects`, `:AddMyProject`) | `lua/my_projects.lua`; `lua/module_search.lua` and `lua/tree_file.lua` use its `findRoot`, `lua/bookmarks.lua` and `lua/tree_file.lua` also its `folderOf`, and `lua/bookmarks.lua` its `list` |
 | Bookmarks (`Space m`, `:Marks`) | `lua/bookmarks.lua`; help and settings are in the first 33 lines; keys are in `lua/keymaps.lua`. Project folders in `~/MyProjects`: also `lua/my_projects.lua` |
 | List of all keys (`:Keymaps`) | `lua/key_maps.lua` (the window; the keys themselves are in `lua/keymaps.lua`) |
 | Edit files in the project tree (create, rename, move, copy, delete) | `lua/tree_lines.lua` (text of the lines, editing keys), `lua/file_changes.lua` (plan, apply, trash), and `save` in `lua/tree_file.lua` |
 | Window where a list opens its file | `lua/code_window.lua` |
 | Open buffers (`:Buffers`) | `lua/buffers.lua`; help and settings are in the first 29 lines; keys are in `lua/keymaps.lua` |
 | Recent files (`:RecentFiles`) | `lua/recent_files.lua`; help and settings are in the first 27 lines; keys are in `lua/keymaps.lua` |
-| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 55 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `find_root` and `folder_of` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
+| Project tree (`:TreeFile`) | `lua/tree_file.lua`; help and settings are in the first 55 lines; keys are in `lua/keymaps.lua`. Project folder and saved marks: also `findRoot` and `folderOf` in `lua/my_projects.lua`. Sign of a mark: `lua/bookmarks.lua` |
 | List of our modules with a command (`:MyTools`) | `lua/my_tools.lua` |
 | Word highlight (`:WordHighlight`) | `lua/word_highlight.lua` |
 | Align columns (`:Tabularize`) | `lua/tabularize.lua` |
@@ -91,11 +95,12 @@ Inside Neovim: `:ReloadNeovim` loads config changes, `:lua vim.pack.update()` up
 
 How each module works is in the comments of its file. Keep new notes there, not here.
 
+- **Coding style**: follow `CodeStyle.lua.md` in all Lua files. Before you write a helper, look in `lua/utils.lua`. Move a function there when a second module needs it.
 - **`init.lua`**: `require("keymaps")` comes right after the options. Keep the theme and the other `require` lines last, so an error in them can't stop the options and keys above.
 - **`lua/keymaps.lua`** holds all custom keys. Keys that need a buffer or an event go in a function there, and the module calls it.
 - **`lua/key_maps.lua`** builds the `:Keymaps` list from the real keys each time it opens, so don't write a list of keys in it. When you add, change or delete a key, update in the same change what is not automatic:
   - The text given to `map` in `lua/keymaps.lua`: every key needs one, and it must say what the key does now.
-  - `places` in `lua/key_maps.lua`, when a function with keys for a window or an event is added, renamed or removed, or its arguments or number of scopes change. Without it, `:Keymaps` can't show those keys while the window is closed.
+  - `PLACES` in `lua/key_maps.lua`, when a function with keys for a window or an event is added, renamed or removed, or its arguments or number of scopes change. Without it, `:Keymaps` can't show those keys while the window is closed.
   - The places that name the key: the help at the top of its module, `README.md`, and this file.
 - **`lua/my_tools.lua`** builds the `:MyTools` list from the files in `lua/`, so don't write a list of modules in it. It shows only modules with a command. When you add or change a module, keep these right: the first sentence of its first line is a comment that says what it does, and it creates each command with `vim.api.nvim_create_user_command("Name", ...)`, with the name on the same line.
 - **Formatting** of the Lua files here follows `.editorconfig`. Its alignment settings keep columns made with `:Tabularize`, so test a change on copies of these files first.
@@ -105,9 +110,9 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **Treesitter** is opt-in, through the `add-treesitter-highlighting` scripts. The setup scripts ask about it at the end, with No as the default. Don't add it to the default config.
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
-- **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `look_alike` group must be 2 bytes long, or highlights move.
-- **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `places`.
+- **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `LOOK_ALIKE` group must be 2 bytes long, or highlights move.
+- **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `PLACES`.
 - **`lua/my_projects.lua`**: the `id=` line in the `.root` file of a project is the link to its folder in `~/MyProjects`. Only write that line, and keep the other lines of `.root`. A copied project must get a new id, and a moved one must keep its id.
-- **`lua/bookmarks.lua`**: the list shows only part of the bookmarks, so `:w` must keep the hidden ones. Take the edits in (`take_edits`) before showing other lines, and clear the undo steps after it. The window loads the bookmarks of all projects, so `:w` must also keep what another Neovim added (`take_file_changes`).
+- **`lua/bookmarks.lua`**: the list shows only part of the bookmarks, so `:w` must keep the hidden ones. Take the edits in (`takeEdits`) before showing other lines, and clear the undo steps after it. The window loads the bookmarks of all projects, so `:w` must also keep what another Neovim added (`takeFileChanges`).
 - **`colors/quiet_custom.vim`**: change colors in the palette, not in the highlight groups, and update both the hex and the 256-color value. The `lua << LUA` scanner reads the whole buffer again after each change, so keep it fast.
 - **`nvim-pack-lock.json`** is written by `vim.pack`. Don't edit it by hand.

@@ -6,14 +6,19 @@
 -- Space is the "leader" key that starts custom shortcuts
 vim.g.mapleader = " "
 
--- "own" has the line in this file for each key: own[buffer, or 0 for everywhere][text]
-local M = { own = {} }
+-- "g_own" has the line in this file for each key: g_own[buffer, or 0 for everywhere][text]
+local Keymaps = { g_own = {} }
 
+---@param modes string|string[]
+---@param key string
+---@param action string|function
+---@param text string
+---@param opts? table
 local function map(modes, key, action, text, opts)
   opts = vim.tbl_extend("force", opts or {}, { desc = text })
   local buf = opts.buffer or 0
-  M.own[buf] = M.own[buf] or {}
-  M.own[buf][text] = M.own[buf][text] or debug.getinfo(2, "l").currentline
+  Keymaps.g_own[buf] = Keymaps.g_own[buf] or {}
+  Keymaps.g_own[buf][text] = Keymaps.g_own[buf][text] or debug.getinfo(2, "l").currentline
   vim.keymap.set(modes, key, action, opts)
 end
 
@@ -27,14 +32,18 @@ map("n", "<leader>e", vim.diagnostic.open_float, "Full error message")
 map("n", "<C-\\><C-e>", function() require("error_list")() end, "List of errors and warnings")
 -- Enter in this list shows the error in the code window, and the cursor stays in the list.
 -- Other lists, such as references, keep the normal Enter.
-function M.error_list(buf)
+---@param buf integer
+function Keymaps.errorList(buf)
   map("n", "<CR>", function()
-    return vim.w.quickfix_title == "Diagnostics" and "<CR><C-w>p" or "<CR>"
+    local result = vim.w.quickfix_title == "Diagnostics" and "<CR><C-w>p" or "<CR>"
+
+    return result
   end, "Show the error, and stay in the list", { buffer = buf, expr = true })
 end
+
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "qf",
-  callback = function(ev) M.error_list(ev.buf) end,
+  callback = function(ev) Keymaps.errorList(ev.buf) end,
 })
 
 -- Ctrl-[ Ctrl-s: show the current file in the project tree (lua/tree_file.lua). WezTerm sends û for Ctrl-[
@@ -60,7 +69,9 @@ end
 -- Ctrl-k Ctrl-d: format the file, or only the selection
 map({ "n", "x" }, "<C-k><C-d>", function()
   -- Neovim formats the whole file for a Ctrl-v block, so select its lines instead
-  if vim.fn.mode() == "\22" then vim.cmd("normal! V") end
+  if vim.fn.mode() == "\22" then
+    vim.cmd("normal! V")
+  end
   vim.lsp.buf.format()
 end, "Format the file or the selection")
 
@@ -80,7 +91,8 @@ map("i", "<Esc>", function() return vim.fn.pumvisible() == 1 and "<C-e>" or "<Es
   "Close the suggestion list, or leave insert mode", { expr = true })
 
 -- ==================== After a language server starts (init.lua) ====================
-function M.lsp(buf)
+---@param buf integer
+function Keymaps.lsp(buf)
   local opts = { buffer = buf }
   map("n", "gd", vim.lsp.buf.definition, "Go to definition", opts)
   map("n", "<F12>", vim.lsp.buf.definition, "Go to definition", opts)
@@ -88,7 +100,10 @@ function M.lsp(buf)
 end
 
 -- ==================== In the projects list (lua/my_projects.lua) ====================
-function M.projects(buf, close, open)
+---@param buf integer
+---@param close function
+---@param open function
+function Keymaps.projects(buf, close, open)
   local opts = { buffer = buf, nowait = true }
   map("n", "q", close, "Close the list", opts)
   map("n", "<Esc>", close, "Close the list", opts)
@@ -96,7 +111,10 @@ function M.projects(buf, close, open)
 end
 
 -- ==================== In the modules list (lua/my_tools.lua) ====================
-function M.tools(buf, close, open)
+---@param buf integer
+---@param close function
+---@param open function
+function Keymaps.tools(buf, close, open)
   local opts = { buffer = buf, nowait = true }
   map("n", "q", close, "Close the list", opts)
   map("n", "<Esc>", close, "Close the list", opts)
@@ -105,80 +123,94 @@ end
 
 -- ==================== In the bookmarks window (lua/bookmarks.lua) ====================
 -- "run" holds the functions of the bookmarks window
-function M.bookmarks(input, list, scope_count, run)
+---@param input integer
+---@param list integer
+---@param scopeCount integer
+---@param run table<string, any>
+function Keymaps.bookmarks(input, list, scopeCount, run)
   local both = { "n", "i" }
   for buf, modes in pairs({ [input] = both, [list] = "n" }) do   -- the list keeps its typing keys
     local opts = { buffer = buf, nowait = true }
-    for i = 1, math.min(scope_count, 9) do
-      map(modes, "<M-" .. i .. ">", function() run.select_scope(i) end, "Search in scope " .. i, opts)
+    for i = 1, math.min(scopeCount, 9) do
+      map(modes, "<M-" .. i .. ">", function() run.selectScope(i) end, "Search in scope " .. i, opts)
     end
-    map(modes, "<Tab>", function() run.next_scope(1) end, "Next scope", opts)
-    map(modes, "<S-Tab>", function() run.next_scope(-1) end, "Previous scope", opts)
-    map("n", "<CR>", run.open_bookmark, "Open the bookmark", opts)
+    map(modes, "<Tab>", function() run.nextScope(1) end, "Next scope", opts)
+    map(modes, "<S-Tab>", function() run.nextScope(-1) end, "Previous scope", opts)
+    map("n", "<CR>", run.openBookmark, "Open the bookmark", opts)
   end
 
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
-  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  map(both, "<Esc>", run.goToList, "Go to the list", opts)
   -- Leave insert mode first, so the cursor lands exactly on the line
   map("i", "<CR>", [[<C-\><C-n><CR>]], "Open the selected line", { buffer = input, remap = true })
 
   opts = { buffer = list, nowait = true }
-  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "/", run.goToFilter, "Go to the filter", opts)
   map("n", "q", run.close, "Close the window", opts)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
 -- ==================== In the buffers window (lua/buffers.lua) ====================
 -- "run" holds the functions of that window
-function M.buffers(input, list, run)
+---@param input integer
+---@param list integer
+---@param run table<string, any>
+function Keymaps.buffers(input, list, run)
   local both = { "n", "i" }
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
   map(both, "<CR>", run.open, "Show the buffer", opts)
-  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  map(both, "<Esc>", run.goToList, "Go to the list", opts)
 
   opts = { buffer = list, nowait = true }
   map("n", "<CR>", run.open, "Show the buffer", opts)
-  map("n", "s", run.open_right, "Open the buffer in a split on the right", opts)
-  map("n", "dd", run.close_buffers, "Close the buffer", opts)
-  map("x", "d", run.close_buffers, "Close the selected buffers", opts)
-  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "s", run.openRight, "Open the buffer in a split on the right", opts)
+  map("n", "dd", run.closeBuffers, "Close the buffer", opts)
+  map("x", "d", run.closeBuffers, "Close the selected buffers", opts)
+  map("n", "/", run.goToFilter, "Go to the filter", opts)
   map("n", "q", run.close, "Close the window", opts)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
 -- ==================== In the recent files window (lua/recent_files.lua) ====================
 -- "run" holds the functions of that window
-function M.recent_files(input, list, run)
+---@param input integer
+---@param list integer
+---@param run table<string, any>
+function Keymaps.recentFiles(input, list, run)
   local both = { "n", "i" }
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
   map(both, "<CR>", run.open, "Open the file", opts)
-  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  map(both, "<Esc>", run.goToList, "Go to the list", opts)
 
   opts = { buffer = list, nowait = true }
   map("n", "<CR>", run.open, "Open the file", opts)
-  map("n", "s", run.open_right, "Open the file in a split on the right", opts)
+  map("n", "s", run.openRight, "Open the file in a split on the right", opts)
   map("n", "dd", run.remove, "Remove the file from the list", opts)
   map("x", "d", run.remove, "Remove the selected files from the list", opts)
-  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "/", run.goToFilter, "Go to the filter", opts)
   map("n", "q", run.close, "Close the window", opts)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
 -- ==================== In the project tree (lua/tree_file.lua) ====================
 -- "run" holds the functions of that window
-function M.tree_file(input, marks, list, run)
+---@param input integer
+---@param marks integer
+---@param list integer
+---@param run table<string, any>
+function Keymaps.treeFile(input, marks, list, run)
   local both = { "n", "i" }
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
   map(both, "<CR>", function() run.select() end, "Open the file, or open and close the folder", opts)
-  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  map(both, "<Esc>", run.goToList, "Go to the list", opts)
 
   opts = { buffer = list, nowait = true }
   map("n", "<CR>", function() run.select() end, "Open the file, or open and close the folder", opts)
@@ -187,49 +219,49 @@ function M.tree_file(input, marks, list, run)
   map("n", "<C-h>", function() run.select("below") end, "Open the file in a split below", opts)
   map("n", "<C-t>", function() run.select("tab") end, "Open the file in a new tab", opts)
   map("n", "-", run.parent, "Go to the folder above", opts)
-  map("n", "_", run.show_directory, "Show the current directory of Neovim", opts)
-  map("n", "`", function() run.change_directory("cd") end, "Make this folder the current directory", opts)
-  map("n", "g~", function() run.change_directory("tcd") end, "Make this folder the current directory of the tab", opts)
-  map("n", "gx", run.open_in_system, "Open the file with its program in the system", opts)
-  map("n", "gs", run.toggle_sort, "Sort by name, or the newest files first", opts)
+  map("n", "_", run.showDirectory, "Show the current directory of Neovim", opts)
+  map("n", "`", function() run.changeDirectory("cd") end, "Make this folder the current directory", opts)
+  map("n", "g~", function() run.changeDirectory("tcd") end, "Make this folder the current directory of the tab", opts)
+  map("n", "gx", run.openInSystem, "Open the file with its program in the system", opts)
+  map("n", "gs", run.toggleSort, "Sort by name, or the newest files first", opts)
   map("n", "<C-l>", run.refresh, "Read the files again", opts)
   map("n", "<C-c>", run.close, "Close the window", opts)
-  map("n", "g?", run.show_keys, "List the keys of the tree", opts)
+  map("n", "g?", run.showKeys, "List the keys of the tree", opts)
   -- Edit the tree as text. :w saves the changes (lua/tree_lines.lua has these functions).
   local edit = run.edit
-  map("n", "dd", function() edit.take_lines("delete") end, "Delete or cut the file or folder", opts)
-  map("n", "yy", function() edit.take_lines("yank") end, "Copy the file or folder", opts)
-  map("x", "d", function() edit.take_selection("delete") end, "Delete or cut the selected files", opts)
-  map("x", "x", function() edit.take_selection("delete") end, "Delete or cut the selected files", opts)
-  map("x", "y", function() edit.take_selection("yank") end, "Copy the selected files", opts)
+  map("n", "dd", function() edit.takeLines("delete") end, "Delete or cut the file or folder", opts)
+  map("n", "yy", function() edit.takeLines("yank") end, "Copy the file or folder", opts)
+  map("x", "d", function() edit.takeSelection("delete") end, "Delete or cut the selected files", opts)
+  map("x", "x", function() edit.takeSelection("delete") end, "Delete or cut the selected files", opts)
+  map("x", "y", function() edit.takeSelection("yank") end, "Copy the selected files", opts)
   map("n", "p", function() edit.paste(false) end, "Paste below, or into the open or new folder", opts)
   map("n", "P", function() edit.paste(true) end, "Paste above", opts)
-  map("n", "o", function() edit.new_line(false) end, "New file below, or in the open or new folder", opts)
-  map("n", "O", function() edit.new_line(true) end, "New file above", opts)
-  map("n", "cc", function() edit.change_name() end, "Change the name", opts)
-  map("n", "S", function() edit.change_name() end, "Change the name", opts)
-  map("i", "<CR>", function() edit.new_line(false, true) end, "New file on the next line", opts)
+  map("n", "o", function() edit.newLine(false) end, "New file below, or in the open or new folder", opts)
+  map("n", "O", function() edit.newLine(true) end, "New file above", opts)
+  map("n", "cc", function() edit.changeName() end, "Change the name", opts)
+  map("n", "S", function() edit.changeName() end, "Change the name", opts)
+  map("i", "<CR>", function() edit.newLine(false, true) end, "New file on the next line", opts)
   for _, key in ipairs({ "<BS>", "<C-w>", "<C-u>" }) do
     map("i", key, function() return edit.erase(key) end, "Erase, but only in the name",
       { buffer = list, nowait = true, expr = true, replace_keycodes = true })
   end
-  map("n", "g.", run.toggle_hidden, "Show or hide hidden files", opts)
-  map("n", "<Tab>", run.go_to_marks, "Go to the marked files", opts)
+  map("n", "g.", run.toggleHidden, "Show or hide hidden files", opts)
+  map("n", "<Tab>", run.goToMarks, "Go to the marked files", opts)
 
   opts = { buffer = marks, nowait = true }
-  map("n", "<CR>", run.select_mark, "Open the marked file, or show the folder in the tree", opts)
-  map("n", "<Tab>", run.go_to_list, "Go to the tree", opts)
-  map("n", "dd", run.toggle_mark, "Remove the mark", opts)
+  map("n", "<CR>", run.selectMark, "Open the marked file, or show the folder in the tree", opts)
+  map("n", "<Tab>", run.goToList, "Go to the tree", opts)
+  map("n", "dd", run.toggleMark, "Remove the mark", opts)
 
   for buf, modes in pairs({ [input] = both, [marks] = "n", [list] = "n" }) do
     opts = { buffer = buf, nowait = true }
-    map(modes, "<M-1>", run.go_to_marks, "Go to the marked files", opts)
-    map(modes, "<M-2>", run.go_to_list, "Go to the tree", opts)
+    map(modes, "<M-1>", run.goToMarks, "Go to the marked files", opts)
+    map(modes, "<M-2>", run.goToList, "Go to the tree", opts)
   end
   for _, buf in ipairs({ marks, list }) do
     opts = { buffer = buf, nowait = true }
-    map("n", "<leader>m", run.toggle_mark, "Mark the file or folder, or remove its mark", opts)
-    map("n", "/", run.go_to_filter, "Go to the filter", opts)
+    map("n", "<leader>m", run.toggleMark, "Mark the file or folder, or remove its mark", opts)
+    map("n", "/", run.goToFilter, "Go to the filter", opts)
     map("n", "q", run.close, "Close the window", opts)
     map("n", "<Esc>", run.close, "Close the window", opts)
   end
@@ -237,45 +269,52 @@ end
 
 -- ==================== In the :Keymaps window (lua/key_maps.lua) ====================
 -- "run" holds the functions of that window
-function M.key_maps(input, list, run)
+---@param input integer
+---@param list integer
+---@param run table<string, any>
+function Keymaps.keyMaps(input, list, run)
   local both = { "n", "i" }
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
-  map(both, "<PageDown>", function() run.move_page(1) end, "Next page of the list", opts)
-  map(both, "<PageUp>", function() run.move_page(-1) end, "Previous page of the list", opts)
+  map(both, "<PageDown>", function() run.movePage(1) end, "Next page of the list", opts)
+  map(both, "<PageUp>", function() run.movePage(-1) end, "Previous page of the list", opts)
   map(both, "<CR>", run.open, "Show where the key is defined, or its help", opts)
-  map(both, "<Esc>", run.go_to_list, "Go to the list", opts)
+  map(both, "<Esc>", run.goToList, "Go to the list", opts)
 
   opts = { buffer = list, nowait = true }
   map("n", "<CR>", run.open, "Show where the key is defined, or its help", opts)
-  map("n", "/", run.go_to_filter, "Go to the filter", opts)
+  map("n", "/", run.goToFilter, "Go to the filter", opts)
   map("n", "q", run.close, "Close the window", opts)
   map("n", "<Esc>", run.close, "Close the window", opts)
 end
 
 -- ==================== In the search window (lua/module_search.lua) ====================
 -- "run" holds the functions of the search window
-function M.search(input, results, scope_count, run)
+---@param input integer
+---@param results integer
+---@param scopeCount integer
+---@param run table<string, any>
+function Keymaps.search(input, results, scopeCount, run)
   local both = { "n", "i" }
   for _, buf in ipairs({ input, results }) do
     local opts = { buffer = buf, nowait = true }
-    for i = 1, math.min(scope_count, 9) do
-      map(both, "<M-" .. i .. ">", function() run.select_scope(i) end, "Search in scope " .. i, opts)
+    for i = 1, math.min(scopeCount, 9) do
+      map(both, "<M-" .. i .. ">", function() run.selectScope(i) end, "Search in scope " .. i, opts)
     end
-    map(both, "<Tab>", function() run.next_scope(1) end, "Next scope", opts)
-    map(both, "<S-Tab>", function() run.next_scope(-1) end, "Previous scope", opts)
-    map(both, "<M-c>", run.change_case, "Match case on or off", opts)
-    map(both, "<M-r>", run.change_regex, "Regex on or off", opts)
-    map("n", "<CR>", run.open_result, "Open the result", opts)
+    map(both, "<Tab>", function() run.nextScope(1) end, "Next scope", opts)
+    map(both, "<S-Tab>", function() run.nextScope(-1) end, "Previous scope", opts)
+    map(both, "<M-c>", run.changeCase, "Match case on or off", opts)
+    map(both, "<M-r>", run.changeRegex, "Regex on or off", opts)
+    map("n", "<CR>", run.openResult, "Open the result", opts)
   end
 
   local opts = { buffer = input, nowait = true }
   map(both, "<Down>", function() run.move(1) end, "Next line of the list", opts)
   map(both, "<Up>", function() run.move(-1) end, "Previous line of the list", opts)
-  map(both, "<PageDown>", function() run.move_page(1) end, "Next page of the list", opts)
-  map(both, "<PageUp>", function() run.move_page(-1) end, "Previous page of the list", opts)
-  map(both, "<Esc>", run.go_to_results, "Go to the results", opts)
+  map(both, "<PageDown>", function() run.movePage(1) end, "Next page of the list", opts)
+  map(both, "<PageUp>", function() run.movePage(-1) end, "Previous page of the list", opts)
+  map(both, "<Esc>", run.goToResults, "Go to the results", opts)
   -- Leave insert mode first, so the cursor lands exactly on the match
   map("i", "<CR>", [[<C-\><C-n><CR>]], "Open the selected line", { buffer = input, remap = true })
 
@@ -283,8 +322,8 @@ function M.search(input, results, scope_count, run)
   -- These don't close the search: only :q! does
   map("n", "<Esc>", "<Nop>", "Does nothing here (:q! closes)", opts)
   map("n", "q", "<Nop>", "Does nothing here (:q! closes)", opts)
-  map("n", "i", run.go_to_input, "Go to the search text", opts)
-  map("n", "a", run.go_to_input, "Go to the search text", opts)
+  map("n", "i", run.goToInput, "Go to the search text", opts)
+  map("n", "a", run.goToInput, "Go to the search text", opts)
 end
 
-return M
+return Keymaps

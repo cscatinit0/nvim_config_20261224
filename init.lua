@@ -17,7 +17,7 @@ vim.o.clipboard   = "unnamedplus"           -- share the Windows clipboard
 vim.o.completeopt = "menuone,noselect,popup"
 
 -- All custom keys (lua/keymaps.lua)
-local keymaps = require("keymaps")
+local Keymaps = require("keymaps")
 
 -- Folders open in the project tree (lua/tree_file.lua), not in the file explorer of Neovim
 vim.g.loaded_netrwPlugin = 1
@@ -31,7 +31,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     if client:supports_method("textDocument/completion") then
       vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
     end
-    keymaps.lsp(ev.buf)
+    Keymaps.lsp(ev.buf)
   end,
 })
 

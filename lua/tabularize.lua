@@ -8,97 +8,159 @@
 -- A separator is a Vim search pattern. The full command name is :Tabularize.
 -- Loaded by require("tabularize") in init.lua.
 
+local Result = require("result")
+
 -- For /=/ skip ==, =>, <=, += and so on
 local ASSIGN = [[[-=<>!+*/%&|^?~:]\@<!=[=>~]\@!]]
 
--- Turn "/=/ /as/" into a list of separators; nil if it is not written correctly
-local function read_separators(args)
-  args = args:gsub("\\/", "\1")   -- hide \/ so it does not end a separator
-  if not args:find("/") then args = "/" .. args .. "/" end
-  if args:gsub("/[^/]+/", ""):find("%S") then return nil end
+-- The search pattern for a separator
+---@param sep string
+---@return string
+local function patternOf(sep)
+  local result
+  if sep == "=" then
+    result = ASSIGN
+  elseif sep:find("^%a+$") then
+    result = [[\C\<]] .. sep .. [[\>]]   -- whole word
+  elseif sep:find("^ +$") then
+    result = [[ \+]]   -- any number of spaces
+  else
+    result = sep
+  end
 
+  return result
+end
+
+-- Turn "/=/ /as/" into a list of separators
+---@param args string
+---@return Result # value: { regex: vim.regex, firstOnly: boolean }[]
+local function readSeparators(args)
+  local result
+  args = args:gsub("\\/", "\1")   -- hide \/ so it does not end a separator
+  if not args:find("/") then
+    args = "/" .. args .. "/"
+  end
   local seps = {}
+  local isValid = not args:gsub("/[^/]+/", ""):find("%S")
   for sep in args:gmatch("/([^/]+)/") do
     sep = sep:gsub("\1", "/")
-    local pattern = sep
-    if sep == "=" then pattern = ASSIGN
-    elseif sep:find("^%a+$") then pattern = [[\C\<]] .. sep .. [[\>]]   -- whole word
-    elseif sep:find("^ +$") then pattern = [[ \+]] end                  -- any number of spaces
-    local ok, regex = pcall(vim.regex, pattern)
-    if not ok then return nil end
+    local isPattern, regex = pcall(vim.regex, patternOf(sep))
+    isValid = isValid and isPattern
     -- Only the first "=" of a line counts, so strings like "a = b" stay intact
-    table.insert(seps, { regex = regex, first_only = vim.trim(sep) == "=" })
+    table.insert(seps, { regex = regex, firstOnly = vim.trim(sep) == "=" })
   end
-  return seps
+  if isValid then
+    result = Result.success(seps, "Read the separators.")
+  else
+    result = Result.failure(Result.ErrorCode.InvalidInput, "Bad separator. Example: :Tab /=/ /as/")
+  end
+
+  return result
 end
 
 -- Cut a text into { text, separator, text, separator, text ... } without outer spaces
+---@param text string
+---@param sep table
+---@return string[]
 local function split(text, sep)
+  local result = {}
   local indent, rest = text:match("^(%s*)(.-)%s*$")
-  local parts = {}
   while true do
     local from, to = sep.regex:match_str(rest)
-    if not from or to == from then break end   -- no match, or an empty one
-    table.insert(parts, vim.trim(rest:sub(1, from)))
-    table.insert(parts, vim.trim(rest:sub(from + 1, to)))
+    if not from or to == from then
+      break   -- no match, or an empty one
+    end
+    table.insert(result, vim.trim(rest:sub(1, from)))
+    table.insert(result, vim.trim(rest:sub(from + 1, to)))
     rest = rest:sub(to + 1)
-    if sep.first_only then break end
+    if sep.firstOnly then
+      break
+    end
   end
-  table.insert(parts, vim.trim(rest))
-  parts[1] = indent .. parts[1]   -- keep the indent of the line
-  return parts
+  table.insert(result, vim.trim(rest))
+  result[1] = indent .. result[1]   -- keep the indent of the line
+
+  return result
+end
+
+-- Cut each text at a separator. A text without the separator goes whole into column 1,
+-- as if the separator were at its end.
+---@param texts table<integer, string>
+---@param sep table
+---@return table<integer, table<integer, string>>
+local function splitColumns(texts, sep)
+  local result = {}
+  for i, text in pairs(texts) do
+    for c, part in ipairs(split(text, sep)) do
+      result[c] = result[c] or {}
+      result[c][i] = part
+    end
+  end
+
+  return result
 end
 
 -- Line up the texts at separator number n, then each column at the next separators.
 -- Working inside the columns keeps the earlier separators lined up.
+---@param texts table<integer, string>
+---@param seps table[]
+---@param n integer
+---@return table<integer, string>
 local function align(texts, seps, n)
-  if not seps[n] then return texts end
-
-  -- A text without the separator goes whole into column 1, as if the separator were at its end
-  local columns = {}
-  for i, text in pairs(texts) do
-    for c, part in ipairs(split(text, seps[n])) do
-      columns[c] = columns[c] or {}
-      columns[c][i] = part
-    end
-  end
-
   local result = {}
+  local columns = seps[n] and splitColumns(texts, seps[n]) or {}
+  if not seps[n] then
+    result = texts
+  end
   local gap = ""   -- becomes a space after the first column that has text
   for c, column in ipairs(columns) do
-    if c % 2 == 1 then column = align(column, seps, n + 1) end   -- odd: text, even: separator
-    local width, has_text = 0, false
+    if c % 2 == 1 then
+      column = align(column, seps, n + 1)   -- odd: text, even: separator
+    end
+    local width, hasText = 0, false
     for i, part in pairs(column) do
       local size = vim.fn.strdisplaywidth(part)
       -- No separator in this text: the next column may start right at its end, without a space
-      if c == 1 and columns[2] and not columns[2][i] then size = size - 1 end
+      if c == 1 and columns[2] and not columns[2][i] then
+        size = size - 1
+      end
       width = math.max(width, size)
-      has_text = has_text or part:find("%S") ~= nil
+      hasText = hasText or part:find("%S") ~= nil
     end
     for i, part in pairs(column) do
       local before = result[i] or ""
-      if has_text then
+      if hasText then
         result[i] = before .. gap .. part .. (" "):rep(width - vim.fn.strdisplaywidth(part))
       else
         result[i] = before .. part   -- empty column: only the indent, if any
       end
     end
-    if has_text then gap = " " end
+    if hasText then
+      gap = " "
+    end
   end
+
   return result
 end
 
+---@param opts? table
 local function tabularize(opts)
-  if opts.range == 0 then return vim.notify("Select lines first") end
-  local seps = read_separators(opts.args)
-  if not seps then return vim.notify("Bad separator. Example: :Tab /=/ /as/") end
+  if opts.range == 0 then
+    vim.notify("Select lines first")
+    return
+  end
+  local seps = readSeparators(opts.args)
+  if not seps.isSuccess then
+    vim.notify(seps.message)
+    return
+  end
 
   local lines = vim.api.nvim_buf_get_lines(0, opts.line1 - 1, opts.line2, false)
-  local result = align(lines, seps, 1)
-  for i, line in ipairs(result) do
-    result[i] = line:gsub("%s+$", "")
+  local aligned = {}
+  for i, line in ipairs(align(lines, seps.value, 1)) do
+    aligned[i] = line:gsub("%s+$", "")
   end
-  vim.api.nvim_buf_set_lines(0, opts.line1 - 1, opts.line2, false, result)
+  vim.api.nvim_buf_set_lines(0, opts.line1 - 1, opts.line2, false, aligned)
 end
 
 vim.api.nvim_create_user_command("Tabularize", tabularize, { nargs = 1, range = true })

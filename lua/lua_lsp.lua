@@ -12,8 +12,8 @@ vim.lsp.config("lua_ls", {
 
   -- Before the server starts: add Neovim's functions, but only for the Neovim config
   before_init = function(_, config)
-    local nvim_config = vim.fs.normalize(vim.fn.stdpath("config"))
-    if config.root_dir and vim.fs.normalize(config.root_dir) == nvim_config then
+    local nvimConfig = vim.fs.normalize(vim.fn.stdpath("config"))
+    if config.root_dir and vim.fs.normalize(config.root_dir) == nvimConfig then
       config.settings.Lua = {
         runtime = { version = "LuaJIT", path = { "lua/?.lua", "lua/?/init.lua" } },
         workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false },
