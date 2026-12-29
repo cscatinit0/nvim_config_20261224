@@ -11,7 +11,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | --- | --- |
 | Add or change any key | `lua/keymaps.lua`; a main key or a WezTerm stand-in key also in `README.md` |
 | Editor options, diagnostics | `init.lua` |
-| Completion while typing (every language server) | `init.lua`, the `LspAttach` part |
+| Completion while typing (every language server): order, number of suggestions | `lua/completion.lua`; help and settings are in the first 17 lines. Also `completeopt` and the `LspAttach` part in `init.lua` |
 | Commenting | `lua/comment.lua` |
 | Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
@@ -115,6 +115,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `LOOK_ALIKE` group must be 2 bytes long, or highlights move.
+- **`lua/completion.lua`**: changes the answer of the server inside `client.request`, and marks it as incomplete so Neovim asks again after each letter. Keep the full answer in `g_answers`, or words outside the first `MAX_RESULTS` can't come back while you type.
 - **`lua/csharp_lsp.lua`**: keep its own handlers for the HTML questions. Those of `roslyn.nvim` stop Neovim for 5 seconds when the `html` language server is missing or still starting.
 - **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `PLACES`.
 - **`lua/my_projects.lua`**: the `id=` line in the `.root` file of a project is the link to its folder in `~/MyProjects`. Only write that line, and keep the other lines of `.root`. A copied project must get a new id, and a moved one must keep its id.

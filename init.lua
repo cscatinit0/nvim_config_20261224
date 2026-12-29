@@ -17,7 +17,7 @@ vim.o.undofile    = true                    -- keep undo history after closing a
 vim.o.undodir     = vim.fn.stdpath("state") .. "/undo"  -- ...in this folder, which Neovim creates
 vim.o.mouse       = ""                      -- no mouse; the terminal can still turn the wheel into arrow keys
 vim.o.clipboard   = "unnamedplus"           -- share the Windows clipboard
-vim.o.completeopt = "menuone,noselect,popup"
+vim.o.completeopt = "menuone,noselect,popup,fuzzy,nosort"  -- lua/completion.lua needs "fuzzy" and "nosort"
 
 -- On Windows, :terminal and :! use PowerShell: version 7 (pwsh) when it is installed, else the one of Windows.
 -- The values come from :help shell-powershell. Your PowerShell profile loads only in :terminal.
@@ -55,10 +55,10 @@ vim.g.loaded_netrw = 1
 -- Runs only when a language server attaches to a file
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(ev)
-    -- Show completions automatically while typing
+    -- Show completions automatically while typing (lua/completion.lua)
     local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
     if client:supports_method("textDocument/completion") then
-      vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
+      require("completion").enable(client, ev.buf)
     end
     Keymaps.lsp(ev.buf)
   end,
