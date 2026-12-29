@@ -120,7 +120,13 @@ local g_handlers = {
 for _, method in ipairs(HTML_QUESTIONS) do
   g_handlers[method] = htmlHandler(method, vim.NIL)
 end
-vim.lsp.config("roslyn", { handlers = g_handlers })
+
+-- Each Neovim gets its own server. The plugin shares one between all Neovims ("--daemon-mode"): that one keeps running
+-- after a restart, so :ReloadNeovim gives no fresh server, and it can send its HTML questions to another Neovim.
+local g_command = vim.tbl_filter(function(argument)
+  return argument ~= "--daemon-mode"
+end, vim.lsp.config.roslyn.cmd)
+vim.lsp.config("roslyn", { cmd = g_command, handlers = g_handlers })
 
 -- Start the html server together with the first .razor file, so the first question does not have to wait for it
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -131,6 +137,54 @@ vim.api.nvim_create_autocmd("LspAttach", {
       and vim.fn.executable(config.cmd[1]) == 1 then
       local rootDir = vim.fs.root(ev.buf, config.root_markers)
       vim.lsp.start(vim.tbl_extend("force", config, { root_dir = rootDir }), { bufnr = ev.buf, attach = false })
+    end
+  end,
+})
+
+
+-- A new, renamed or deleted component: the server gets the message about the file, but does not look at its project
+-- again, so <My would never suggest a new MyComponent.razor. A message that the project file changed makes it do that.
+local WATCHED_FILES = "workspace/didChangeWatchedFiles"
+-- Clients whose notify function is already changed
+local g_changedClients = setmetatable({}, { __mode = "k" })
+
+-- The messages to add: one for each project with a new or deleted .razor or .cshtml file
+---@param changes lsp.FileEvent[]
+---@return lsp.FileEvent[]
+local function projectChanges(changes)
+  local result = {}
+  local types = vim.lsp.protocol.FileChangeType
+  local found = {}
+  for _, change in ipairs(changes) do
+    if change.type ~= types.Changed and (change.uri:find("%.razor$") or change.uri:find("%.cshtml$")) then
+      local folder = vim.fs.dirname(vim.uri_to_fname(change.uri))
+      local project = vim.fs.find(function(name)
+        return name:find("%.csproj$") ~= nil
+      end, { path = folder, upward = true, type = "file" })[1]
+      if project and not found[project] then
+        found[project] = true
+        table.insert(result, { uri = vim.uri_from_fname(project), type = types.Changed })
+      end
+    end
+  end
+
+  return result
+end
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(ev)
+    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+    if client and client.name == "roslyn" and not g_changedClients[client] then
+      g_changedClients[client] = true
+      local notify = client.notify
+      ---@diagnostic disable-next-line: duplicate-set-field
+      client.notify = function(self, method, params)
+        if method == WATCHED_FILES then
+          params = { changes = vim.list_extend(projectChanges(params.changes), params.changes) }
+        end
+
+        return notify(self, method, params)
+      end
     end
   end,
 })
