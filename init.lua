@@ -79,6 +79,12 @@ require("tabularize")
 -- C# / Razor language server (lua/csharp_lsp.lua)
 require("csharp_lsp")
 
+-- HTML language server, also for the HTML in Razor files (lua/html_lsp.lua)
+require("html_lsp")
+
+-- CSS language server (lua/css_lsp.lua)
+require("css_lsp")
+
 -- Lua language server (lua/lua_lsp.lua)
 require("lua_lsp")
 

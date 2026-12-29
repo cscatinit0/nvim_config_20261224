@@ -5,3 +5,132 @@
 -- Download the plugin (confirm = false skips the install prompt)
 vim.pack.add({ "https://github.com/seblyng/roslyn.nvim" }, { confirm = false })
 require("roslyn").setup({})
+
+-- For the HTML in a .razor file, the server asks Neovim to ask the "html" language server (lua/html_lsp.lua).
+-- When that one is missing or still starting, the plugin stops Neovim for up to 5 seconds at each question, and then
+-- sends an answer that breaks completion. So here the plugin gets a question only when the html server is ready for it,
+-- and the wait for its start does not stop Neovim.
+local START_WAIT = 5000   -- the longest wait for the start of the html server, in milliseconds
+local CHECK_EVERY = 50
+local HTML_QUESTIONS = {
+  "textDocument/documentColor", "textDocument/colorPresentation", "textDocument/foldingRange", "textDocument/hover",
+  "textDocument/documentHighlight", "textDocument/reference", "textDocument/implementation", "textDocument/definition",
+  "textDocument/signatureHelp", "textDocument/formatting", "textDocument/onTypeFormatting",
+}
+local PluginHandlers = require("roslyn.lsp.handlers")
+
+-- The hidden buffer with the HTML of a .razor file, or nil
+---@param uri string
+---@return table?
+local function findHtmlDocument(uri)
+  local suffix = require("roslyn.razor.types").virtualHtmlSuffix
+  local result = require("roslyn.razor.documentManager").htmlDocuments[uri .. suffix]
+
+  return result
+end
+
+-- Wait until the html server has opened the document. Neovim runs handlers in a coroutine, so you can type meanwhile.
+---@async
+---@param document table
+---@param checksum string
+---@return boolean # False when the server is not there, or when the text has changed in the meantime
+local function waitForHtmlAsync(document, checksum)
+  local thread = coroutine.running()
+  local waited = 0
+  local isStarted, isSameText
+  while true do
+    isStarted = #vim.lsp.get_clients({ name = "html", bufnr = document.buf }) == 1
+    isSameText = document:getChecksum() == checksum
+    if isStarted or not isSameText or waited >= START_WAIT then
+      break
+    end
+    waited = waited + CHECK_EVERY
+    vim.defer_fn(function()
+      local succeeded, message = coroutine.resume(thread)
+      if not succeeded then
+        error(debug.traceback(thread, message), 0)
+      end
+    end, CHECK_EVERY)
+    coroutine.yield()
+  end
+  local result = isStarted and isSameText
+
+  return result
+end
+
+-- True when the html server can answer the question
+---@async
+---@param question table
+---@return boolean
+local function isHtmlReadyAsync(question)
+  local result = false
+  local document = question.textDocument and findHtmlDocument(question.textDocument.uri)
+  if document and vim.fn.executable(vim.lsp.config.html.cmd[1]) == 1 then
+    result = waitForHtmlAsync(document, question.checksum)
+  end
+
+  return result
+end
+
+-- A handler that asks the html server, or gives the empty answer when that is not possible
+---@param method string
+---@param emptyAnswer any
+---@return function
+local function htmlHandler(method, emptyAnswer)
+  local function result(err, question, ...)
+    local answer
+    if isHtmlReadyAsync(question) then
+      -- On Windows the two servers write the drive differently (C: and c:), so use the name that the html server knows
+      local document = findHtmlDocument(question.textDocument.uri)
+      if document and question.request and question.request.textDocument then
+        question.request.textDocument.uri = vim.uri_from_bufnr(document.buf)
+      end
+      answer = PluginHandlers[method](err, question, ...)
+    end
+    if answer == nil or (type(answer) == "table" and next(answer) == nil) then
+      answer = emptyAnswer
+    end
+
+    return answer
+  end
+
+  return result
+end
+
+-- The HTML text of a .razor file, after each change. The hidden buffer with it is never saved, so it must not count as
+-- changed: Neovim would refuse to quit.
+-- The plugin leaves the \r of Windows line endings in the lines. The html server then counts each line twice, looks at
+-- the wrong place, and finds no tags or attributes. So the plugin gets the text without \r.
+local function updateHtml(err, update, ...)
+  local htmlUpdate = vim.tbl_extend("force", update, { text = update.text:gsub("\r\n", "\n") })
+  local result = PluginHandlers["razor/updateHtml"](err, htmlUpdate, ...)
+  local document = findHtmlDocument(update.textDocument.uri)
+  if document then
+    vim.bo[document.buf].modified = false
+  end
+
+  return result
+end
+
+-- Completion needs an empty list: after vim.NIL the server leaves out components and attributes such as @onclick too.
+local g_handlers = {
+  ["razor/updateHtml"] = updateHtml,
+  ["textDocument/completion"] = htmlHandler("textDocument/completion", { isIncomplete = false, items = {} }),
+}
+for _, method in ipairs(HTML_QUESTIONS) do
+  g_handlers[method] = htmlHandler(method, vim.NIL)
+end
+vim.lsp.config("roslyn", { handlers = g_handlers })
+
+-- Start the html server together with the first .razor file, so the first question does not have to wait for it
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(ev)
+    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+    local config = vim.lsp.config.html
+    if client and client.name == "roslyn" and vim.bo[ev.buf].filetype == "razor"
+      and vim.fn.executable(config.cmd[1]) == 1 then
+      local rootDir = vim.fs.root(ev.buf, config.root_markers)
+      vim.lsp.start(vim.tbl_extend("force", config, { root_dir = rootDir }), { bufnr = ev.buf, attach = false })
+    end
+  end,
+})

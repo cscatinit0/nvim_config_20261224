@@ -69,6 +69,8 @@ need_glibc() {
 }
 
 nvim_version() { nvim --version | sed -n '1s/^NVIM v\([0-9.]*\).*/\1/p'; }
+node_version() { node --version | sed 's/^v//'; }
+has_node22() { has node && has npm && is_at_least "$(node_version)" 22; }
 has_sdk10() { has dotnet && dotnet --list-sdks | grep -q '^10\.'; }
 
 
@@ -179,7 +181,7 @@ echo "Neovim $(nvim_version)"
 
 
 # -----------------------------------------------------------------------------
-# Step 5: Install the language servers (C# / Razor, and Lua)
+# Step 5: Install the language servers (C# / Razor, Lua, HTML and CSS)
 # "tool update" installs the C# server if missing, or updates it.
 # -----------------------------------------------------------------------------
 step 'Step 5: Language servers'
@@ -206,6 +208,36 @@ if ! has lua-language-server; then
     # A link does not work here: the server looks for its files next to itself
     printf '#!/bin/sh\nexec "%s/lua-language-server/bin/lua-language-server" "$@"\n' "$opt" > "$bin/lua-language-server"
     chmod +x "$bin/lua-language-server"
+fi
+
+# HTML and CSS language servers, in one npm package. They run on Node.js 22 or newer.
+# The HTML one is also for the HTML in Razor files (lua/html_lsp.lua, lua/css_lsp.lua).
+if has vscode-html-language-server; then echo 'HTML and CSS language servers already installed.'
+else
+    if ! has node; then
+        case $manager in
+            brew) try_packages node || true ;;
+            dnf)  try_packages nodejs || true ;;   # brings npm
+            *)    try_packages nodejs npm || true ;;
+        esac
+        hash -r
+    fi
+    if ! has_node22; then
+        need_glibc 'Node.js 22'
+        echo 'Downloading the official Node.js release.'
+        url=https://nodejs.org/dist/latest-v24.x
+        name=$(curl -fsSL "$url/SHASUMS256.txt" | sed -n "s/.* \(node-v.*-linux-$short_arch\)\.tar\.gz\$/\1/p")
+        [ -n "$name" ] || fail 'No Node.js download found.'
+        curl -fL -o "$temp/node.tar.gz" "$url/$name.tar.gz"
+        tar -xzf "$temp/node.tar.gz" -C "$temp"
+        rm -rf "$opt/node"
+        mv "$temp/$name" "$opt/node"
+        for tool in node npm npx; do ln -sf "$opt/node/bin/$tool" "$bin/$tool"; done
+        hash -r
+        has_node22 || fail 'Node.js could not be installed.'
+    fi
+    # In ~/.local, so it needs no administrator
+    npm install --global --prefix "$HOME/.local" vscode-langservers-extracted
 fi
 
 
@@ -286,4 +318,4 @@ fi
 printf '\nSetup finished.\n'
 echo 'Open a NEW terminal, go to your project folder and run: nvim .'
 echo 'Run :checkhealth vim.lsp in a .cs or .razor file to confirm "roslyn" is active,'
-echo 'and in a .lua file to confirm "lua_ls" is active.'
+echo 'in a .lua file to confirm "lua_ls" is active, and in a .html or .css file to confirm "html" or "cssls" is active.'

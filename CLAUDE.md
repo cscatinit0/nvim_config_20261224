@@ -15,6 +15,8 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Commenting | `lua/comment.lua` |
 | Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
+| HTML language server | `lua/html_lsp.lua`; for the HTML in Razor files also `lua/csharp_lsp.lua` |
+| CSS language server | `lua/css_lsp.lua` |
 | Lua language server | `lua/lua_lsp.lua` |
 | Format style of the Lua files here | `.editorconfig` |
 | Coding style of the Lua files here (names, returns, `Result`) | `CodeStyle.lua.md` |
@@ -59,6 +61,8 @@ When you add, rename or remove a file, update this map.
 | `fzf` | `lua/module_search.lua` |
 | .NET 10 SDK, `roslyn-language-server` | `lua/csharp_lsp.lua` |
 | `lua-language-server` | `lua/lua_lsp.lua` |
+| Node.js 22+, `vscode-html-language-server` | `lua/html_lsp.lua`, `lua/csharp_lsp.lua` |
+| Node.js 22+, `vscode-css-language-server` (same npm package) | `lua/css_lsp.lua` |
 | `xclip` or `wl-copy` (Linux only) | `clipboard` option in `init.lua` |
 | C/C++ compiler, `tree-sitter` 0.26.1+ (optional) | the `add-treesitter-highlighting` scripts |
 | Node.js 18+ (optional) | the `install-ecc` scripts |
@@ -111,6 +115,7 @@ How each module works is in the comments of its file. Keep new notes there, not 
 - **Setup scripts** install tools and plugins only, and hold no copies of config files. Keep the steps of both the same. `setup-nvim.sh` and the scripts in `scripts-sh/` must stay plain `sh` (Alpine has no bash) with LF line endings.
 - **`lua/reload.lua`**: don't replace it with plain `:restart`. After `nvim .`, that breaks the filetype, colors and LSP of the restored file.
 - **`lua/module_search.lua`**: `q` and `Esc` must not close the search; only `:q!` or `:q` does. Don't map plain digits in the results, because that breaks counts such as `7gg`. Keep both ways of sorting `rg` output, or equal results swap places between searches. Keep `rg` and `fzf` in the background, so typing never waits. The letters in a `LOOK_ALIKE` group must be 2 bytes long, or highlights move.
+- **`lua/csharp_lsp.lua`**: keep its own handlers for the HTML questions. Those of `roslyn.nvim` stop Neovim for 5 seconds when the `html` language server is missing or still starting.
 - **`lua/sign_column.lua`**: runs for every screen line that is drawn, so keep it fast. A new kind of sign goes to the first place, unless its highlight group is added to `PLACES`.
 - **`lua/my_projects.lua`**: the `id=` line in the `.root` file of a project is the link to its folder in `~/MyProjects`. Only write that line, and keep the other lines of `.root`. A copied project must get a new id, and a moved one must keep its id.
 - **`lua/bookmarks.lua`**: the list shows only part of the bookmarks, so `:w` must keep the hidden ones. Take the edits in (`takeEdits`) before showing other lines, and clear the undo steps after it. The window loads the bookmarks of all projects, so `:w` must also keep what another Neovim added (`takeFileChanges`).

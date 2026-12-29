@@ -107,7 +107,7 @@ Write-Host $versionLine
 
 
 # -----------------------------------------------------------------------------
-# Step 5: Install the language servers (C# / Razor, and Lua)
+# Step 5: Install the language servers (C# / Razor, Lua, HTML and CSS)
 # This is Microsoft's Roslyn server. It provides completion, errors, rename and
 # go-to-definition in .cs, .razor and .cshtml files.
 # "tool update" installs it if missing, or updates it if already present.
@@ -129,6 +129,22 @@ if (-not (Test-Command roslyn-language-server)) {
 # Lua language server, used when editing this Neovim config.
 if (Test-Command lua-language-server) { Write-Host 'lua-language-server already installed.' }
 else { Install-Package 'LuaLS.lua-language-server' }
+
+# HTML and CSS language servers, in one npm package. They run on Node.js 22 or newer.
+# The HTML one is also for the HTML in Razor files (lua\html_lsp.lua, lua\css_lsp.lua).
+if (Test-Command vscode-html-language-server) { Write-Host 'HTML and CSS language servers already installed.' }
+else {
+    if (-not (Test-Command node)) { Install-Package 'OpenJS.NodeJS.LTS' }
+    $nodeVersion = (node --version).TrimStart('v')   # looks like "v24.18.0"
+    if ([version]$nodeVersion -lt [version]'22.0') {
+        Write-Warning "Node.js $nodeVersion is too old for the HTML and CSS language servers. Update it to 22 or newer, then run this again."
+    }
+    else {
+        npm.cmd install --global 'vscode-langservers-extracted'
+        Assert-Success 'Installing the HTML and CSS language servers'
+        Update-SessionPath
+    }
+}
 
 
 # -----------------------------------------------------------------------------
@@ -198,4 +214,4 @@ else {
 Write-Host "`nSetup finished." -ForegroundColor Green
 Write-Host 'Open a NEW PowerShell window, go to your project folder and run: nvim .'
 Write-Host 'Run :checkhealth vim.lsp in a .cs or .razor file to confirm "roslyn" is active,'
-Write-Host 'and in a .lua file to confirm "lua_ls" is active.'
+Write-Host 'in a .lua file to confirm "lua_ls" is active, and in a .html or .css file to confirm "html" or "cssls" is active.'

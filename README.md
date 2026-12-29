@@ -58,7 +58,7 @@ cd "$env:LOCALAPPDATA\nvim"
 powershell -ExecutionPolicy Bypass -File .\setup-nvim.ps1
 ```
 
-It installs what is still missing (ripgrep, fzf, the .NET 10 SDK, the C# and Lua language servers), downloads the plugins and trusts the local HTTPS certificate. Click **Yes** when Windows asks. It is safe to run again.
+It installs what is still missing (ripgrep, fzf, the .NET 10 SDK, Node.js, the C#, Lua, HTML and CSS language servers), downloads the plugins and trusts the local HTTPS certificate. Click **Yes** when Windows asks. It is safe to run again.
 
 ### 6. Set up the WezTerm keys
 

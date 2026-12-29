@@ -73,7 +73,7 @@ map({ "n", "x" }, "<C-k><C-d>", function()
   if vim.fn.mode() == "\22" then
     vim.cmd("normal! V")
   end
-  vim.lsp.buf.format()
+  vim.lsp.buf.format({ timeout_ms = 5000 })   -- the first time in a .razor file takes longer than the normal 1 second
 end, "Format the file or the selection")
 
 -- WezTerm sends þ for Ctrl-Space and ý for Ctrl-.
