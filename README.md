@@ -255,6 +255,7 @@ Because of these lines, `Ctrl+[` no longer works as `Esc` in WezTerm, so use the
 | `Ctrl+K Ctrl+I` | Hover info |
 | `Ctrl+K Ctrl+D` | Format the file or the selection |
 | `Ctrl+K C`, `Ctrl+K U` | Comment, uncomment |
+| `za` | Close or open the fold under the cursor (`zM` closes all, `zR` opens all) |
 
 All keys are in [lua/keymaps.lua](lua/keymaps.lua). `:Keymaps` lists them inside Neovim, together with the keys of plugins and Neovim itself. Press `/` there to filter the list. `:Buffers` lists the open buffers and searches their text. `:RecentFiles` lists the last used files, also after a restart. `:Explorer` shows the folders and files of the project on the right, and `Space m` marks them there. `:Help` (or `F1`) lists the commands of this config, and what they do. The help of Neovim itself is still `:help`, with a small h.
 

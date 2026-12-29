@@ -13,7 +13,7 @@ require("roslyn").setup({})
 local START_WAIT = 5000   -- the longest wait for the start of the html server, in milliseconds
 local CHECK_EVERY = 50
 local HTML_QUESTIONS = {
-  "textDocument/documentColor", "textDocument/colorPresentation", "textDocument/foldingRange", "textDocument/hover",
+  "textDocument/documentColor", "textDocument/colorPresentation", "textDocument/hover",
   "textDocument/documentHighlight", "textDocument/reference", "textDocument/implementation", "textDocument/definition",
   "textDocument/signatureHelp", "textDocument/formatting", "textDocument/onTypeFormatting",
 }
@@ -120,6 +120,8 @@ local g_handlers = {
 for _, method in ipairs(HTML_QUESTIONS) do
   g_handlers[method] = htmlHandler(method, vim.NIL)
 end
+-- Folding (lua/folding.lua) needs an empty list too: after vim.NIL the server leaves out its own folds, such as @code
+g_handlers["textDocument/foldingRange"] = htmlHandler("textDocument/foldingRange", {})
 
 -- Each Neovim gets its own server. The plugin shares one between all Neovims ("--daemon-mode"): that one keeps running
 -- after a restart, so :ReloadNeovim gives no fresh server, and it can send its HTML questions to another Neovim.

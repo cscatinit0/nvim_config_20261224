@@ -88,6 +88,9 @@ require("css_lsp")
 -- Lua language server (lua/lua_lsp.lua)
 require("lua_lsp")
 
+-- Fold code with za, zM and zR (lua/folding.lua)
+require("folding")
+
 -- Git branch and language servers in the status line (lua/status_line.lua)
 require("status_line")
 

@@ -13,6 +13,7 @@ Find your task here and read only the files in its row. Every module in `lua/` s
 | Editor options, diagnostics | `init.lua` |
 | Completion while typing (every language server): order, number of suggestions | `lua/completion.lua`; help and settings are in the first 17 lines. Also `completeopt` and the `LspAttach` part in `init.lua` |
 | Commenting | `lua/comment.lua` |
+| Folding | `lua/folding.lua`; for Razor files also the folding handler in `lua/csharp_lsp.lua` |
 | Error list (`Ctrl-\ Ctrl-e`) | `lua/error_list.lua`; its `Enter` key is in `lua/keymaps.lua` |
 | C# / Razor language server | `lua/csharp_lsp.lua` |
 | HTML language server | `lua/html_lsp.lua`; for the HTML in Razor files also `lua/csharp_lsp.lua` |
