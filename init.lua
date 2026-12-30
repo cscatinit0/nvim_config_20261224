@@ -32,8 +32,8 @@ if vim.fn.has("win32") == 1 then
   end
   hasPwsh = hasPwsh or vim.fn.executable("pwsh") == 1
   local shellFlags = "-NoLogo -NoProfile -ExecutionPolicy RemoteSigned -Command "
-    .. "[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();"
-    .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
+      .. "[Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new();"
+      .. "$PSDefaultParameterValues['Out-File:Encoding']='utf8';"
   if hasPwsh then
     shellFlags = shellFlags .. "$PSStyle.OutputRendering='PlainText';"  -- no color codes in the output
   end
@@ -156,3 +156,11 @@ safeRequire("explorer")
 
 -- :Help lists the commands of this config (lua/help.lua)
 safeRequire("help")
+
+
+-- Richer syntax colours
+vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" }, { confirm = false })
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "cs", "razor", "html", "css", "javascript" },
+  callback = function() pcall(vim.treesitter.start) end,
+})
