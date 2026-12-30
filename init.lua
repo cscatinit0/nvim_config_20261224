@@ -45,8 +45,33 @@ if vim.fn.has("win32") == 1 then
   vim.o.shelltemp    = false
 end
 
+-- Report failures together after startup, or after a later LspAttach.
+local g_loadErrors = {}
+
+---@param name string
+---@return any # Loaded module, or nil on failure
+local function safeRequire(name)
+  local result
+  local succeeded, module = pcall(require, name)
+  if succeeded then
+    result = module
+  else
+    result = nil
+    table.insert(g_loadErrors, name .. ": " .. tostring(module))
+    if #g_loadErrors == 1 then
+      vim.schedule(function()
+        local message = table.concat(g_loadErrors, "\n")
+        g_loadErrors = {}
+        vim.notify("Failed to load Neovim modules:\n" .. message, vim.log.levels.ERROR)
+      end)
+    end
+  end
+
+  return result
+end
+
 -- All custom keys (lua/keymaps.lua)
-local Keymaps = require("keymaps")
+local Keymaps = safeRequire("keymaps")
 
 -- Folders open in the project tree (lua/explorer.lua), not in the file explorer of Neovim
 vim.g.loaded_netrwPlugin = 1
@@ -58,9 +83,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
     -- Show completions automatically while typing (lua/completion.lua)
     local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
     if client:supports_method("textDocument/completion") then
-      require("completion").enable(client, ev.buf)
+      local Completion = safeRequire("completion")
+      if Completion then
+        Completion.enable(client, ev.buf)
+      end
     end
-    Keymaps.lsp(ev.buf)
+    if Keymaps then
+      Keymaps.lsp(ev.buf)
+    end
   end,
 })
 
@@ -71,58 +101,58 @@ vim.diagnostic.config({ virtual_text = true })
 vim.cmd.colorscheme("quiet_custom")
 
 -- Highlight copies of the word under the cursor (lua/word_highlight.lua)
-require("word_highlight")
+safeRequire("word_highlight")
 
 -- :Tabularize lines up selected text in columns (lua/tabularize.lua)
-require("tabularize")
+safeRequire("tabularize")
 
 -- C# / Razor language server (lua/csharp_lsp.lua)
-require("csharp_lsp")
+safeRequire("csharp_lsp")
 
 -- HTML language server, also for the HTML in Razor files (lua/html_lsp.lua)
-require("html_lsp")
+safeRequire("html_lsp")
 
 -- CSS language server (lua/css_lsp.lua)
-require("css_lsp")
+safeRequire("css_lsp")
 
 -- Lua language server (lua/lua_lsp.lua)
-require("lua_lsp")
+safeRequire("lua_lsp")
 
 -- Fold code with za, zM and zR (lua/folding.lua)
-require("folding")
+safeRequire("folding")
 
 -- Git branch and language servers in the status line (lua/status_line.lua)
-require("status_line")
+safeRequire("status_line")
 
 -- Fixed place for each kind of sign (lua/sign_column.lua)
-require("sign_column")
+safeRequire("sign_column")
 
 -- Marks next to lines that differ from the last Git commit (lua/git_signs.lua)
-require("git_signs")
+safeRequire("git_signs")
 
 -- :ReloadNeovim restarts Neovim and opens the same files again (lua/reload.lua)
-require("reload")
+safeRequire("reload")
 
 -- :MyProjects lists recent projects (lua/my_projects.lua)
-require("my_projects")
+safeRequire("my_projects")
 
 -- Space s opens the search window (lua/module_search.lua)
-require("module_search")
+safeRequire("module_search")
 
 -- Space m marks a line, :Marks lists the bookmarks (lua/bookmarks.lua)
-require("bookmarks")
+safeRequire("bookmarks")
 
 -- :Keymaps lists all keys, with a filter (lua/key_maps.lua)
-require("key_maps")
+safeRequire("key_maps")
 
 -- :Buffers lists the open buffers, with a filter (lua/buffers.lua)
-require("buffers")
+safeRequire("buffers")
 
 -- :RecentFiles lists the last used files, also after a restart (lua/recent_files.lua)
-require("recent_files")
+safeRequire("recent_files")
 
 -- :Explorer shows the folders and files of the project on the right (lua/explorer.lua)
-require("explorer")
+safeRequire("explorer")
 
 -- :Help lists the commands of this config (lua/help.lua)
-require("help")
+safeRequire("help")
